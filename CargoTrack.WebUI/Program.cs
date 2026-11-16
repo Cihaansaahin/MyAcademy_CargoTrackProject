@@ -1,4 +1,6 @@
 using CargoTrack.Business.Extensions;
+using CargoTrack.Business.Services.Abstract;
+using CargoTrack.WebUI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +12,10 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("DefaultConnection bulunamadı.");
 
 builder.Services.AddBusinessLayer(connectionString);
+
+//  Business sözleşmeyi yazdı, uygulama WebUI'da
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 // Login cookie ayarları: yollar WebUI'ın bilgisi olduğu için burada
 builder.Services.ConfigureApplicationCookie(options =>
