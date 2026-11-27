@@ -1,0 +1,36 @@
+@model CargoSummaryDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Kargo Kabul Fişi";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<partial name="_StatusMessage" />
+
+<div class="card" style="max-width: 800px;">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Kargo Kabul Fişi</span>
+        <span class="badge text-bg-secondary">@Model.Status.GetDisplayName()</span>
+    </div>
+    <div class="card-body">
+        <div class="text-muted small">Takip numarası</div>
+        <div class="fs-3 fw-bold font-monospace mb-3">@Model.TrackingNumber</div>
+
+        <table class="table table-sm">
+            <tr><th style="width: 35%;">Kabul tarihi</th><td>@Model.CreatedDate.ToString("dd.MM.yyyy HH:mm", tr)</td></tr>
+            <tr><th>Gönderici</th><td>@Model.SenderName (@Model.SenderPhone)</td></tr>
+            <tr><th>Alıcı</th><td>@Model.ReceiverName (@Model.ReceiverPhone)</td></tr>
+            <tr><th>Teslimat adresi</th><td>@Model.ReceiverAddress</td></tr>
+            <tr><th>Çıkış → Varış</th><td>@Model.OriginBranch → @Model.DestinationBranch</td></tr>
+            <tr><th>İçerik</th><td>@(Model.Content ?? "-")</td></tr>
+            <tr><th>Ağırlık / Desi</th><td>@Model.Weight.ToString("0.##", tr) kg / @Model.Desi.ToString("0.##", tr) desi → ücrete esas @Model.ChargeableWeight.ToString("0.##", tr)</td></tr>
+            <tr><th>Teslimat tipi</th><td>@Model.DeliveryType.GetDisplayName()</td></tr>
+            <tr><th>Ek hizmetler</th><td>@Model.ExtraServices.GetFlagsDisplayName()</td></tr>
+            <tr><th>Ücret</th><td class="fw-bold">@Model.Price.ToString("N2", tr) TL</td></tr>
+            <tr><th>Tahmini teslim</th><td>@Model.EstimatedDeliveryDate.ToString("dd MMMM yyyy dddd", tr)</td></tr>
+        </table>
+
+        <a asp-action="Create" class="btn btn-primary">Yeni Kargo Kabul</a>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-link">Panele dön</a>
+    </div>
+</div>

@@ -1,3 +1,4 @@
+using CargoTrack.DTO.Cargos;
 using CargoTrack.DTO.Common;
 using CargoTrack.DTO.Customers;
 
@@ -14,4 +15,7 @@ public interface ICustomerService
 
     Task AddAddressAsync(AddressFormDto dto);
     Task DeleteAddressAsync(int customerId, int addressId);
+
+    // Kargo kabul ekranı: TAM telefon numarasıyla arama (en fazla 10 sonuç)
+    Task<IReadOnlyList<CustomerLookupDto>> FindByPhoneAsync(string? phone);
 }

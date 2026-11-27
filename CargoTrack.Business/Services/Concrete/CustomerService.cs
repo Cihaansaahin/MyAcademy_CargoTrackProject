@@ -3,7 +3,10 @@ using CargoTrack.Business.Extensions;
 using CargoTrack.Business.Services.Abstract;
 using CargoTrack.DataAccess.Repositories.Abstract;
 using CargoTrack.DTO.Common;
+using CargoTrack.Business.Validators;
+using CargoTrack.DTO.Cargos;
 using CargoTrack.DTO.Customers;
+using System.Text.RegularExpressions;
 using CargoTrack.Entity.Entities;
 using FluentValidation;
 using Mapster;
@@ -163,6 +166,35 @@ public class CustomerService : ICustomerService
 
         _addressRepository.Delete(address);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task<IReadOnlyList<CustomerLookupDto>> FindByPhoneAsync(string? phone)
+    {
+        // KİŞİSEL VERİ: "Contains" ile kısmi arama YOK. "05" yazıp tüm müşteri listesini (ad + adres)
+        // çekmek mümkün olmasın; gişede müşteri numarasını tam söyler.
+        var normalized = phone?.Replace(" ", "").Trim();
+        if (normalized is null || !Regex.IsMatch(normalized, ValidationPatterns.MobilePhone))
+            return [];
+
+        return await _customerRepository.GetQueryable()
+            .Where(c => c.Phone == normalized)
+            .OrderBy(c => c.FirstName).ThenBy(c => c.LastName)
+            .Take(10)
+            .Select(c => new CustomerLookupDto
+            {
+                Id = c.Id,
+                FullName = c.FirstName + " " + c.LastName,
+                Addresses = c.Addresses
+                    .OrderBy(a => a.Title)
+                    .Select(a => new AddressLookupDto
+                    {
+                        Id = a.Id,
+                        CityId = a.CityId,
+                        Text = a.Title + " - " + a.District + " / " + a.City.Name
+                    })
+                    .ToList()
+            })
+            .ToListAsync();
     }
 
     private static void Normalize(CustomerFormDto dto)

@@ -1,6 +1,7 @@
 using CargoTrack.Business.Extensions;
 using CargoTrack.Business.Services.Abstract;
 using CargoTrack.WebUI.Middlewares;
+using CargoTrack.WebUI.ModelBinding;
 using CargoTrack.WebUI.Services;
 using Microsoft.AspNetCore.Identity;
 
@@ -16,6 +17,9 @@ builder.Services.AddControllersWithViews(options =>
     messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"'{value}' değeri {field} için geçersiz.");
     messages.SetValueMustBeANumberAccessor(field => $"{field} sayı olmalıdır.");
     messages.SetMissingBindRequiredValueAccessor(field => $"{field} zorunludur.");
+
+    // Ondalık sayılar kültürden bağımsız okunur ("2.5" tr-TR'de 25 olmasın). Başa eklenir: önce bu denenir.
+    options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider());
 });
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")

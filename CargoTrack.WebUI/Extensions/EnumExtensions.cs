@@ -13,4 +13,14 @@ public static class EnumExtensions
                 .GetCustomAttribute<DisplayAttribute>()?
                 .GetName()
            ?? value.ToString();
+
+    // [Flags] değer (Sigorta | İmzalı teslim = 9) için: "Sigorta, İmzalı teslim"
+    public static string GetFlagsDisplayName<TEnum>(this TEnum value, string none = "-") where TEnum : struct, Enum
+    {
+        var names = Enum.GetValues<TEnum>()
+            .Where(f => Convert.ToInt64(f) != 0 && value.HasFlag(f))
+            .Select(f => f.GetDisplayName())
+            .ToList();
+        return names.Count == 0 ? none : string.Join(", ", names);
+    }
 }
