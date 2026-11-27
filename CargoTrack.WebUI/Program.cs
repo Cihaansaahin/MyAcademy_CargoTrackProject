@@ -1,5 +1,6 @@
 using CargoTrack.Business.Extensions;
 using CargoTrack.Business.Services.Abstract;
+using CargoTrack.WebUI.Middlewares;
 using CargoTrack.WebUI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,9 +40,12 @@ await app.Services.InitializeBusinessLayerAsync(
     includeDemoData: app.Environment.IsDevelopment());
 
 // Configure the HTTP request pipeline.
+// En dışta: sonraki her middleware'in ve controller'ın hatasını yakalar.
+// UseRouting'den ÖNCE olmalı ki hata sayfasına yeniden yönlendirince routing tekrar çalışsın.
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
