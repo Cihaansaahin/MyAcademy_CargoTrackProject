@@ -33,6 +33,8 @@ public static class BusinessServiceRegistration
         services.AddValidatorsFromAssembly(typeof(BusinessServiceRegistration).Assembly);
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<ILookupService, LookupService>();
+        services.AddScoped<IBranchService, BranchService>();
 
         return services;
     }

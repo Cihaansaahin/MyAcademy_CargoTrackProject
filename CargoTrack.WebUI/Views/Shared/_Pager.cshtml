@@ -1,0 +1,30 @@
+@model PagerViewModel
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var first = Math.Max(1, Model.Page - 2);
+    var last = Math.Min(Model.TotalPages, Model.Page + 2);
+}
+
+<div class="d-flex justify-content-between align-items-center">
+    <small class="text-muted">Toplam @Model.TotalCount kayıt</small>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Sayfalar">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="@action" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search">&laquo;</a>
+                </li>
+                @for (var i = first; i <= last; i++)
+                {
+                    <li class="page-item @(i == Model.Page ? "active" : "")">
+                        <a class="page-link" asp-action="@action" asp-route-page="@i" asp-route-search="@Model.Search">@i</a>
+                    </li>
+                }
+                <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="@action" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    }
+</div>

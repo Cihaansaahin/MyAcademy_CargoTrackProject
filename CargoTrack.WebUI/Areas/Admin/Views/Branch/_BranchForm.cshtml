@@ -1,0 +1,59 @@
+@model BranchFormDto
+@* Create ve Edit aynı alanları kullanır: tek yerde dursun *@
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<input type="hidden" asp-for="Id" />
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label asp-for="Code" class="form-label"></label>
+        <input asp-for="Code" class="form-control text-uppercase" placeholder="IST-KAD" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <div class="col-md-8 mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" placeholder="Kadıköy Şubesi" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="CityId" class="form-label"></label>
+        <select asp-for="CityId" asp-items="(IEnumerable<SelectListItem>)ViewBag.Cities" class="form-select">
+            <option value="">-- İl seçin --</option>
+        </select>
+        <span asp-validation-for="CityId" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="District" class="form-label"></label>
+        <input asp-for="District" class="form-control" />
+        <span asp-validation-for="District" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="AddressLine" class="form-label"></label>
+    <textarea asp-for="AddressLine" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="AddressLine" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Phone" class="form-label"></label>
+        <input asp-for="Phone" class="form-control" placeholder="0216 555 10 10" />
+        <span asp-validation-for="Phone" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="TransferCenterId" class="form-label"></label>
+        <select asp-for="TransferCenterId" asp-items="(IEnumerable<SelectListItem>)ViewBag.TransferCenters" class="form-select">
+            <option value="">-- Transfer merkezi seçin --</option>
+        </select>
+        <span asp-validation-for="TransferCenterId" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="form-check mb-3">
+    <input asp-for="IsActive" class="form-check-input" />
+    <label asp-for="IsActive" class="form-check-label"></label>
+</div>

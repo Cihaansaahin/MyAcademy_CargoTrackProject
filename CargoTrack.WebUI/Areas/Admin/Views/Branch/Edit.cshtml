@@ -1,0 +1,18 @@
+@model BranchFormDto
+@{
+    ViewData["Title"] = "Şube Düzenle";
+}
+
+<h2 class="mb-3">Şube Düzenle <small class="text-muted">@Model.Code</small></h2>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card card-body" style="max-width: 900px;">
+    <partial name="_BranchForm" model="Model" />
+    <div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
