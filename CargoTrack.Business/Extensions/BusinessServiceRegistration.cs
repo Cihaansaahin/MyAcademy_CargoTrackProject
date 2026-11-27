@@ -39,6 +39,10 @@ public static class BusinessServiceRegistration
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<ICargoPricingService, CargoPricingService>();
+        services.AddScoped<ITrackingNumberGenerator, TrackingNumberGenerator>();
+
+        // "Şimdi" bilgisi DI'dan gelir (DateTime.Now yerine): testte sabit bir saat verilebilir.
+        services.AddSingleton(TimeProvider.System);
 
         return services;
     }
