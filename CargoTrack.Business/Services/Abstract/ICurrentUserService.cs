@@ -1,4 +1,4 @@
-﻿namespace CargoTrack.Business.Services.Abstract;
+namespace CargoTrack.Business.Services.Abstract;
 
 // "Şu an işlemi yapan kim?" sorusunun cevabı.
 // Sözleşme Business'ta, uygulaması WebUI'da (HttpContext orada).
@@ -14,4 +14,11 @@ public interface ICurrentUserService
     bool IsAuthenticated { get; }
 
     bool IsInRole(string role);
+
+    // Personelin (Manager/Officer/Courier) şubesi; personel değilse null.
+    // Şube bazlı veri filtrelemenin anahtarı.
+    int? BranchId { get; }
+
+    // Müşteri hesabıysa Customer.Id; değilse null. User paneli kendi kargolarını bununla görür.
+    int? CustomerId { get; }
 }
