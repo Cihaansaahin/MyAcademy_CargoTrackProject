@@ -38,6 +38,7 @@ public static class BusinessServiceRegistration
         services.AddScoped<ITransferCenterService, TransferCenterService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
+        services.AddScoped<ICargoPricingService, CargoPricingService>();
 
         return services;
     }

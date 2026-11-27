@@ -2,6 +2,7 @@
   <Folder Name="/Solution Items/">
     <File Path="Directory.Build.props" />
   </Folder>
+  <Project Path="CargoTrack.Business.Tests/CargoTrack.Business.Tests.csproj" />
   <Project Path="CargoTrack.Business/CargoTrack.Business.csproj" />
   <Project Path="CargoTrack.DataAccess/CargoTrack.DataAccess.csproj" />
   <Project Path="CargoTrack.DTO/CargoTrack.DTO.csproj" />

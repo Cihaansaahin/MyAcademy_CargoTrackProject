@@ -1,16 +1,24 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System.ComponentModel.DataAnnotations;
 
 namespace CargoTrack.Entity.Enums
 {
+    // [Flags]: değerler 2'nin kuvvetleri → birden fazla hizmet tek sayıda tutulur.
+    // Sigorta + İmzalı teslim = 1 | 8 = 9. DB'de tek int kolon, ara tablo gerekmez.
     [Flags]
     public enum ExtraService
     {
         None = 0,
-        Insurance = 1,          // sigorta
-        Fragile = 2,            // Kırılıcak eşya
-        SmsNotification = 4,    // sms bilgilendirme
-        SignatureRequired = 8   // imzalı teslim
+
+        [Display(Name = "Sigorta")]
+        Insurance = 1,
+
+        [Display(Name = "Kırılacak eşya")]
+        Fragile = 2,
+
+        [Display(Name = "SMS bilgilendirme")]
+        SmsNotification = 4,
+
+        [Display(Name = "İmzalı teslim")]
+        SignatureRequired = 8
     }
 }
