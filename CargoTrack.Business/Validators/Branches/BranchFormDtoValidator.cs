@@ -11,8 +11,8 @@ public class BranchFormDtoValidator : AbstractValidator<BranchFormDto>
     {
         // Türkçe karakter yok: kod URL'de, raporda, barkodda kullanılabilir (IST-KAD)
         RuleFor(x => x.Code)
-            .Matches(@"^[A-Za-z0-9-]+$")
-            .WithMessage("Şube kodu sadece İngilizce harf, rakam ve tire (-) içerebilir.");
+            .Matches(ValidationPatterns.Code)
+            .WithMessage(ValidationPatterns.CodeMessage);
 
         // Sabit hat da olabilir: "0216 555 10 10" → boşluksuz 11 hane, 0 ile başlar
         RuleFor(x => x.Phone)

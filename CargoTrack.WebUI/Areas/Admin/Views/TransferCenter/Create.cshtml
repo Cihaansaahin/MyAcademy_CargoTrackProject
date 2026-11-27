@@ -1,0 +1,18 @@
+@model TransferCenterFormDto
+@{
+    ViewData["Title"] = "Yeni Transfer Merkezi";
+}
+
+<h2 class="mb-3">Yeni Transfer Merkezi</h2>
+
+<form asp-action="Create" method="post" class="card card-body" style="max-width: 900px;">
+    <partial name="_TransferCenterForm" model="Model" />
+    <div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

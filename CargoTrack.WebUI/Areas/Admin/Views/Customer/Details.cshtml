@@ -1,0 +1,65 @@
+@model CustomerDetailDto
+@{
+    ViewData["Title"] = "Müşteri Detayı";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">@Model.FirstName @Model.LastName</h2>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Düzenle</a>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline"
+              onsubmit="return confirm('Müşteri ve adresleri silinsin mi?');">
+            <button type="submit" class="btn btn-outline-danger">Sil</button>
+        </form>
+        <a asp-action="Index" class="btn btn-link">Listeye dön</a>
+    </div>
+</div>
+
+<partial name="_StatusMessage" />
+
+<div class="card card-body mb-4">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Telefon</dt>
+        <dd class="col-sm-9">@Model.Phone</dd>
+        <dt class="col-sm-3">E-posta</dt>
+        <dd class="col-sm-9">@(Model.Email ?? "-")</dd>
+        <dt class="col-sm-3">Hesap</dt>
+        <dd class="col-sm-9">@(Model.HasAccount ? "Siteye kayıtlı" : "Gişeden eklendi (hesabı yok)")</dd>
+        <dt class="col-sm-3">Kayıt tarihi</dt>
+        <dd class="col-sm-9">@Model.CreatedDate.ToString("dd.MM.yyyy HH:mm")</dd>
+    </dl>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h4 class="mb-0">Adresler</h4>
+    <a asp-action="AddAddress" asp-route-customerId="@Model.Id" class="btn btn-sm btn-primary">+ Adres Ekle</a>
+</div>
+
+<div class="card">
+    <table class="table align-middle mb-0">
+        <thead class="table-light">
+            <tr><th>Başlık</th><th>İl / İlçe</th><th>Adres</th><th>Posta Kodu</th><th></th></tr>
+        </thead>
+        <tbody>
+            @if (Model.Addresses.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-3">Kayıtlı adres yok.</td></tr>
+            }
+            @foreach (var a in Model.Addresses)
+            {
+                <tr>
+                    <td>@a.Title</td>
+                    <td>@a.CityName / @a.District</td>
+                    <td class="small">@a.AddressLine</td>
+                    <td>@(a.PostalCode ?? "-")</td>
+                    <td class="text-end">
+                        <form asp-action="DeleteAddress" asp-route-customerId="@Model.Id" asp-route-addressId="@a.Id"
+                              method="post" class="d-inline" onsubmit="return confirm('Adres silinsin mi?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

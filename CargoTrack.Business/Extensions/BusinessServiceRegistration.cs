@@ -35,6 +35,8 @@ public static class BusinessServiceRegistration
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ILookupService, LookupService>();
         services.AddScoped<IBranchService, BranchService>();
+        services.AddScoped<ITransferCenterService, TransferCenterService>();
+        services.AddScoped<ICustomerService, CustomerService>();
 
         return services;
     }

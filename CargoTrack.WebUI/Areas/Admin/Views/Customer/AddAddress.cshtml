@@ -1,0 +1,52 @@
+@model AddressFormDto
+@{
+    ViewData["Title"] = "Adres Ekle";
+}
+
+<h2 class="mb-3">Adres Ekle <small class="text-muted">@ViewBag.CustomerName</small></h2>
+
+<form asp-action="AddAddress" asp-route-customerId="@Model.CustomerId" method="post" class="card card-body" style="max-width: 900px;">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" placeholder="Ev" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="CityId" class="form-label"></label>
+            <select asp-for="CityId" asp-items="(IEnumerable<SelectListItem>)ViewBag.Cities" class="form-select">
+                <option value="">-- İl seçin --</option>
+            </select>
+            <span asp-validation-for="CityId" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="District" class="form-label"></label>
+            <input asp-for="District" class="form-control" />
+            <span asp-validation-for="District" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="AddressLine" class="form-label"></label>
+        <textarea asp-for="AddressLine" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="AddressLine" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3" style="max-width: 200px;">
+        <label asp-for="PostalCode" class="form-label"></label>
+        <input asp-for="PostalCode" class="form-control" />
+        <span asp-validation-for="PostalCode" class="text-danger"></span>
+    </div>
+
+    <div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-link">Vazgeç</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

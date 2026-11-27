@@ -1,4 +1,6 @@
 using CargoTrack.DTO.Branches;
+using CargoTrack.DTO.Customers;
+using CargoTrack.DTO.TransferCenters;
 using CargoTrack.Entity.Entities;
 using Mapster;
 
@@ -16,5 +18,20 @@ public class CargoTrackMappingRegister : IRegister
         config.NewConfig<Branch, BranchListDto>()
             .Map(dest => dest.CityName, src => src.City.Name)
             .Map(dest => dest.TransferCenterName, src => src.TransferCenter.Name);
+
+        // Sayılar SQL'de alt sorgu (COUNT) olur; koleksiyon belleğe çekilmez
+        config.NewConfig<TransferCenter, TransferCenterListDto>()
+            .Map(dest => dest.CityName, src => src.City.Name)
+            .Map(dest => dest.ActiveBranchCount, src => src.Branches.Count(b => b.IsActive));
+
+        config.NewConfig<Customer, CustomerListDto>()
+            .Map(dest => dest.HasAccount, src => src.AppUserId != null)
+            .Map(dest => dest.AddressCount, src => src.Addresses.Count);
+
+        config.NewConfig<Customer, CustomerDetailDto>()
+            .Map(dest => dest.HasAccount, src => src.AppUserId != null);
+
+        config.NewConfig<Address, AddressDto>()
+            .Map(dest => dest.CityName, src => src.City.Name);
     }
 }

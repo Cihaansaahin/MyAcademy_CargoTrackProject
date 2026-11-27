@@ -1,0 +1,36 @@
+@model TransferCenterFormDto
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<input type="hidden" asp-for="Id" />
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label asp-for="Code" class="form-label"></label>
+        <input asp-for="Code" class="form-control text-uppercase" placeholder="TM-IST-AVR" />
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <div class="col-md-8 mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="CityId" class="form-label"></label>
+    <select asp-for="CityId" asp-items="(IEnumerable<SelectListItem>)ViewBag.Cities" class="form-select">
+        <option value="">-- İl seçin --</option>
+    </select>
+    <span asp-validation-for="CityId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="AddressLine" class="form-label"></label>
+    <textarea asp-for="AddressLine" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="AddressLine" class="text-danger"></span>
+</div>
+
+<div class="form-check mb-3">
+    <input asp-for="IsActive" class="form-check-input" />
+    <label asp-for="IsActive" class="form-check-label"></label>
+</div>
