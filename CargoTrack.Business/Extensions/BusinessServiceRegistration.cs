@@ -3,6 +3,9 @@ using CargoTrack.Business.Services.Abstract;
 using CargoTrack.Business.Services.Concrete;
 using CargoTrack.DataAccess.Extensions;
 using CargoTrack.Entity.Entities;
+using FluentValidation;
+using Mapster;
+using MapsterMapper;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +21,16 @@ public static class BusinessServiceRegistration
         // Identity'nin varsayılan fabrikasını eziyoruz: cookie'ye BranchId/CustomerId de yazılsın.
         // AddIdentity (DataAccess'te) önce çağrıldığı için son kayıt bizimki olur ve o kullanılır.
         services.AddScoped<IUserClaimsPrincipalFactory<AppUser>, AppUserClaimsPrincipalFactory>();
+
+        // Mapster: assembly'deki tüm IRegister sınıflarını (eşleme istisnaları) bul.
+        // Config bir kez kurulur (Singleton), IMapper servislere enjekte edilir.
+        var mapsterConfig = TypeAdapterConfig.GlobalSettings;
+        mapsterConfig.Scan(typeof(BusinessServiceRegistration).Assembly);
+        services.AddSingleton(mapsterConfig);
+        services.AddScoped<IMapper, ServiceMapper>();
+
+        // FluentValidation: assembly'deki tüm AbstractValidator<T> sınıflarını IValidator<T> olarak kaydet
+        services.AddValidatorsFromAssembly(typeof(BusinessServiceRegistration).Assembly);
 
         services.AddScoped<IAuthService, AuthService>();
 

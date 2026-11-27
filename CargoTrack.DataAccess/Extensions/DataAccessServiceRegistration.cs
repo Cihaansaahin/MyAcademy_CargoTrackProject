@@ -1,4 +1,5 @@
 ﻿using CargoTrack.DataAccess.Context;
+using CargoTrack.DataAccess.Identity;
 using CargoTrack.DataAccess.Repositories.Abstract;
 using CargoTrack.DataAccess.Repositories.Concrete;
 using CargoTrack.DataAccess.Seed;
@@ -39,7 +40,8 @@ public static class DataAccessServiceRegistration
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddEntityFrameworkStores<CargoTrackDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddErrorDescriber<TurkishIdentityErrorDescriber>(); // Identity mesajları Türkçe
 
         return services;
     }

@@ -3,6 +3,7 @@ using CargoTrack.DataAccess.Repositories.Abstract;
 using CargoTrack.DTO.Auth;
 using CargoTrack.Entity.Common;
 using CargoTrack.Entity.Entities;
+using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 
 namespace CargoTrack.Business.Services.Concrete;
@@ -16,17 +17,20 @@ public class AuthService : IAuthService
     private readonly SignInManager<AppUser> _signInManager;
     private readonly IRepository<Customer> _customerRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IValidator<RegisterDto> _registerValidator;
 
     public AuthService(
         UserManager<AppUser> userManager,
         SignInManager<AppUser> signInManager,
         IRepository<Customer> customerRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IValidator<RegisterDto> registerValidator)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _customerRepository = customerRepository;
         _unitOfWork = unitOfWork;
+        _registerValidator = registerValidator;
     }
 
     public async Task<AuthResult> LoginAsync(LoginDto dto)
@@ -57,6 +61,11 @@ public class AuthService : IAuthService
 
     public async Task<AuthResult> RegisterAsync(RegisterDto dto)
     {
+        // İş kuralları (FluentValidation): controller'daki ModelState'e güvenmeyiz, servis kendi kapısını kilitler
+        var validation = await _registerValidator.ValidateAsync(dto);
+        if (!validation.IsValid)
+            return AuthResult.Failure(validation.Errors.Select(e => e.ErrorMessage).ToArray());
+
         var user = new AppUser
         {
             UserName = dto.Email,
@@ -76,7 +85,7 @@ public class AuthService : IAuthService
             if (!createResult.Succeeded)
             {
                 await _unitOfWork.RollbackTransactionAsync();
-                return AuthResult.Failure(createResult.Errors.Select(e => e.Description).ToArray());
+                return AuthResult.Failure(createResult.Errors.Select(e => e.Description).Distinct().ToArray());
             }
 
             // Rolü kullanıcı seçmez, sunucu verir (4.4a)
