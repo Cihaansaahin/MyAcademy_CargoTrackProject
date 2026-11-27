@@ -18,6 +18,7 @@ public class BranchFormDto
     [Display(Name = "Şube Adı")]
     public string Name { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "İl seçiniz.")] // açık yazıldı: yoksa MVC İngilizce "field is required" ekler
     [Range(1, int.MaxValue, ErrorMessage = "İl seçiniz.")]
     [Display(Name = "İl")]
     public int CityId { get; set; }
@@ -37,6 +38,7 @@ public class BranchFormDto
     [Display(Name = "Telefon")]
     public string Phone { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Transfer merkezi seçiniz.")] // açık yazıldı: yoksa MVC İngilizce "field is required" ekler
     [Range(1, int.MaxValue, ErrorMessage = "Transfer merkezi seçiniz.")]
     [Display(Name = "Bağlı Transfer Merkezi")]
     public int TransferCenterId { get; set; }

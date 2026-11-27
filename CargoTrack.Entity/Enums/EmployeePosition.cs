@@ -1,13 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System.ComponentModel.DataAnnotations;
 
 namespace CargoTrack.Entity.Enums
 {
+    // [Display] = ekranda görünen Türkçe ad (dropdown ve listeler). DB'de sayı olarak durur.
     public enum EmployeePosition
     {
-        BranchManager = 1,   //Şube Muduru 
-        Officer = 2,         //Şube Görevlisi
-        Courier = 3          //kurye
+        [Display(Name = "Şube Müdürü")]
+        BranchManager = 1,
+
+        [Display(Name = "Şube Görevlisi")]
+        Officer = 2,
+
+        [Display(Name = "Kurye")]
+        Courier = 3
     }
 }

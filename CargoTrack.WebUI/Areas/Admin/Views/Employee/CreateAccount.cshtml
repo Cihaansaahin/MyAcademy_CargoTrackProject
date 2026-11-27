@@ -1,0 +1,39 @@
+@model EmployeeAccountDto
+@{
+    ViewData["Title"] = "Giriş Hesabı Aç";
+}
+
+<h2 class="mb-3">Giriş Hesabı Aç <small class="text-muted">@ViewBag.EmployeeName</small></h2>
+
+<form asp-action="CreateAccount" asp-route-id="@Model.EmployeeId" method="post" class="card card-body" style="max-width: 600px;">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <p class="small text-muted">Hesap <strong>Manager</strong> rolüyle açılır ve personelin şubesine bağlanır. Şifreyi personele güvenli bir yoldan iletin.</p>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword" class="form-label"></label>
+        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+    </div>
+
+    <div>
+        <button type="submit" class="btn btn-primary">Hesabı Aç</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

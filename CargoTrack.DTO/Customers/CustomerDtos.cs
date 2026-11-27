@@ -73,6 +73,7 @@ public class AddressFormDto
     [Display(Name = "Başlık (Ev, İş...)")]
     public string Title { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "İl seçiniz.")] // açık yazıldı: yoksa MVC İngilizce "field is required" ekler
     [Range(1, int.MaxValue, ErrorMessage = "İl seçiniz.")]
     [Display(Name = "İl")]
     public int CityId { get; set; }

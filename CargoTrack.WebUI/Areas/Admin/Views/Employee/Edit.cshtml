@@ -1,0 +1,19 @@
+@model EmployeeFormDto
+@{
+    ViewData["Title"] = "Personel Düzenle";
+}
+
+<h2 class="mb-3">Personel Düzenle</h2>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card card-body" style="max-width: 900px;">
+    <partial name="_EmployeeForm" model="Model" />
+    <p class="small text-muted">Giriş hesabı olan personelin şubesi değişirse açık oturumu kapanır; yeniden girişte yeni şubesiyle açılır.</p>
+    <div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

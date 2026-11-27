@@ -2,12 +2,21 @@ using CargoTrack.Business.Extensions;
 using CargoTrack.Business.Services.Abstract;
 using CargoTrack.WebUI.Middlewares;
 using CargoTrack.WebUI.Services;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Model binding'in kendi (İngilizce) mesajları: ör. sayı alanına "abc" ya da boş seçim gelirse
+    var messages = options.ModelBindingMessageProvider;
+    messages.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
+    messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"'{value}' değeri {field} için geçersiz.");
+    messages.SetValueMustBeANumberAccessor(field => $"{field} sayı olmalıdır.");
+    messages.SetMissingBindRequiredValueAccessor(field => $"{field} zorunludur.");
+});
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("DefaultConnection bulunamadı.");
@@ -33,6 +42,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
 });
+
+// Cookie'deki security stamp DB'dekiyle ne sıklıkla karşılaştırılsın? Varsayılan 30 dk:
+// pasif yapılan personel 30 dk daha içeride kalabilirdi. 1 dk = kullanıcı başına dakikada en fazla 1 küçük sorgu.
+// Kontrol geçerse claim'ler de yeniden üretilir (şube bilgisi tazelenir).
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
 
 var app = builder.Build();
 

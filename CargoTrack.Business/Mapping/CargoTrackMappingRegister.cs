@@ -1,5 +1,6 @@
 using CargoTrack.DTO.Branches;
 using CargoTrack.DTO.Customers;
+using CargoTrack.DTO.Employees;
 using CargoTrack.DTO.TransferCenters;
 using CargoTrack.Entity.Entities;
 using Mapster;
@@ -33,5 +34,13 @@ public class CargoTrackMappingRegister : IRegister
 
         config.NewConfig<Address, AddressDto>()
             .Map(dest => dest.CityName, src => src.City.Name);
+
+        // AppUser opsiyonel (hesabı olmayan personel): SQL'de LEFT JOIN, null'a karşı açık yazıldı
+        config.NewConfig<Employee, EmployeeListDto>()
+            .Map(dest => dest.BranchCode, src => src.Branch.Code)
+            .Map(dest => dest.BranchName, src => src.Branch.Name)
+            .Map(dest => dest.HasAccount, src => src.AppUserId != null)
+            .Map(dest => dest.AccountEmail, src => src.AppUser != null ? src.AppUser.Email : null)
+            .Map(dest => dest.AccountIsActive, src => src.AppUser != null && src.AppUser.IsActive);
     }
 }
