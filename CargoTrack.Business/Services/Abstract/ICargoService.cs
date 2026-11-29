@@ -13,4 +13,8 @@ public interface ICargoService
 
     // Kabul fişi. Şube filtreli: başka şubenin kargosu → 404 (IDOR).
     Task<CargoSummaryDto> GetSummaryAsync(int id);
+
+    // Genel hareket girişi: geçiş tablosu + şube yetkisi + konum + CargoMovement, tek SaveChanges.
+    // Özel kapılar (teslim, başarısız deneme, iade) buradan YAPILAMAZ → Faz 9/10'daki kendi metotları.
+    Task ChangeStatusAsync(CargoStatusChangeDto dto);
 }

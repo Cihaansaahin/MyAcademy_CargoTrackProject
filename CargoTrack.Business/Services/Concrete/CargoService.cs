@@ -2,14 +2,18 @@ using CargoTrack.Business.Exceptions;
 using CargoTrack.Business.Extensions;
 using CargoTrack.Business.Services.Abstract;
 using CargoTrack.Business.Sla;
+using CargoTrack.Business.StateMachine;
 using CargoTrack.DataAccess.Extensions;
 using CargoTrack.DataAccess.Repositories.Abstract;
 using CargoTrack.DTO.Cargos;
 using CargoTrack.DTO.Pricing;
+using CargoTrack.Entity.Common;
 using CargoTrack.Entity.Entities;
 using CargoTrack.Entity.Enums;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
 
 namespace CargoTrack.Business.Services.Concrete;
 
@@ -25,12 +29,14 @@ public class CargoService : ICargoService
     private readonly IRepository<Branch> _branchRepository;
     private readonly IRepository<City> _cityRepository;
     private readonly IRepository<Employee> _employeeRepository;
+    private readonly IRepository<TransferCenter> _transferCenterRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICargoPricingService _pricingService;
     private readonly ITrackingNumberGenerator _trackingNumberGenerator;
     private readonly ICurrentUserService _currentUser;
     private readonly TimeProvider _timeProvider;
     private readonly IValidator<CargoCreateDto> _validator;
+    private readonly IValidator<CargoStatusChangeDto> _statusChangeValidator;
 
     public CargoService(
         IRepository<Cargo> cargoRepository,
@@ -40,12 +46,14 @@ public class CargoService : ICargoService
         IRepository<Branch> branchRepository,
         IRepository<City> cityRepository,
         IRepository<Employee> employeeRepository,
+        IRepository<TransferCenter> transferCenterRepository,
         IUnitOfWork unitOfWork,
         ICargoPricingService pricingService,
         ITrackingNumberGenerator trackingNumberGenerator,
         ICurrentUserService currentUser,
         TimeProvider timeProvider,
-        IValidator<CargoCreateDto> validator)
+        IValidator<CargoCreateDto> validator,
+        IValidator<CargoStatusChangeDto> statusChangeValidator)
     {
         _cargoRepository = cargoRepository;
         _movementRepository = movementRepository;
@@ -54,12 +62,14 @@ public class CargoService : ICargoService
         _branchRepository = branchRepository;
         _cityRepository = cityRepository;
         _employeeRepository = employeeRepository;
+        _transferCenterRepository = transferCenterRepository;
         _unitOfWork = unitOfWork;
         _pricingService = pricingService;
         _trackingNumberGenerator = trackingNumberGenerator;
         _currentUser = currentUser;
         _timeProvider = timeProvider;
         _validator = validator;
+        _statusChangeValidator = statusChangeValidator;
     }
 
     public async Task<CargoQuoteResultDto> QuoteAsync(CargoCreateDto dto)
@@ -179,6 +189,156 @@ public class CargoService : ICargoService
             .FirstOrDefaultAsync()
             ?? throw new NotFoundException("Kargo bulunamadı.");
     }
+
+    // ================= FAZ 8: DURUM MAKİNESİ =================
+    // Sıra önemli: ucuz ve genel kontroller önce, veriye bakanlar sonra; HİÇBİR şey kontrol bitmeden değişmez.
+    public async Task ChangeStatusAsync(CargoStatusChangeDto dto)
+    {
+        await _statusChangeValidator.ValidateOrThrowAsync(dto);
+        dto.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
+
+        // 1) ÖZEL KAPI: teslim / başarısız deneme / iade buradan verilemez (kuralın tek kapısı).
+        // Olmasaydı: Faz 9'daki teslim kodu doğrulaması bu genel yoldan atlatılabilirdi.
+        if (CargoStateMachine.RequiresSpecialGate(dto.NewStatus))
+            throw new BusinessException($"'{StatusName(dto.NewStatus)}' durumu genel hareket ekranından verilemez; ilgili teslimat/iade ekranını kullanın.");
+
+        // 2) KİM? Admin = merkez operasyon (şubesi yok). Diğerleri: yazma işlemi → personel DB'den (claim ≤1 dk eski olabilir).
+        var isAdmin = _currentUser.IsInRole(RoleNames.Admin);
+        (int EmployeeId, int BranchId)? actor = isAdmin ? null : await GetActingEmployeeAsync();
+        var actorBranchId = actor?.BranchId;
+
+        // 3) Kargoyu TAKİPLİ oku (güncellenecek). Şube filtresi SORGUDA: başka şubenin kargosu → 404 (IDOR).
+        var query = _cargoRepository.GetQueryable(asNoTracking: false)
+            .Include(c => c.OriginBranch)
+            .Include(c => c.DestinationBranch)
+            .Where(c => c.Id == dto.CargoId);
+
+        if (actorBranchId is int branchId)
+            query = query.Where(c => c.OriginBranchId == branchId || c.DestinationBranchId == branchId || c.CurrentBranchId == branchId);
+
+        var cargo = await query.FirstOrDefaultAsync()
+                    ?? throw new NotFoundException("Kargo bulunamadı.");
+
+        // 4) ESKİ EKRAN: kullanıcı "Gönderici şubesinde" görüp karar verdi ama kargo bu arada ilerlemiş olabilir.
+        if (cargo.Status != dto.ExpectedStatus)
+            throw new BusinessException("Kargonun durumu siz bu ekrandayken değişmiş. Sayfayı yenileyip tekrar deneyin.");
+
+        // 5) GEÇİŞ TABLOSU (saf, birim testli). TM atlama sadece aynı ilde (Faz 8 kararı).
+        var fromStatus = cargo.Status;
+        var isSameCity = cargo.OriginBranch.CityId == cargo.DestinationBranch.CityId;
+
+        if (!CargoStateMachine.CanTransition(fromStatus, dto.NewStatus, isSameCity))
+        {
+            var reason = fromStatus == CargoStatus.AtOriginBranch && dto.NewStatus == CargoStatus.AtDestinationBranch
+                ? " Farklı illere giden kargo transfer merkezinden geçmek zorundadır."
+                : "";
+            throw new BusinessException($"'{StatusName(fromStatus)}' durumundaki kargo '{StatusName(dto.NewStatus)}' durumuna geçirilemez.{reason}");
+        }
+
+        // 6) YETKİ + YENİ KONUM: geçişe göre "kim yapabilir" ve "kargo nereye gidiyor".
+        var target = await ResolveTransitionAsync(cargo, dto, actorBranchId);
+
+        // 7) Durum ve konum BİRLİKTE değişir; CurrentBranch/TM denormalizasyonu sadece burada güncellenir.
+        cargo.Status = dto.NewStatus;
+        cargo.CurrentBranchId = target.BranchId;
+        cargo.CurrentTransferCenterId = target.TransferCenterId;
+
+        // 8) Hareket: geçmiş SİLİNMEZ, sadece eklenir (append-only). Eski/yeni durum, yer, personel, açıklama.
+        await _movementRepository.AddAsync(new CargoMovement
+        {
+            CargoId = cargo.Id,
+            FromStatus = fromStatus,
+            ToStatus = dto.NewStatus,
+            MovementDate = Now(),
+            BranchId = target.BranchId,
+            TransferCenterId = target.TransferCenterId,
+            EmployeeId = actor?.EmployeeId,           // Admin'in personel kaydı yok → null
+            Description = dto.Description ?? target.DefaultDescription
+        });
+
+        // (8.2'de AuditLog satırı da buraya, AYNI SaveChanges'a eklenecek.)
+
+        // 9) TEK SaveChanges: durum + konum + hareket ya hep birlikte yazılır ya hiç.
+        try
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Okuma ile yazma arasındaki milisaniyelerde başka biri kargoyu ilerletti:
+            // UPDATE ... WHERE Status = @okunan → 0 satır. Hareket de yazılmadı (aynı transaction).
+            throw new BusinessException("Kargo bu sırada başka bir kullanıcı tarafından güncellendi. Sayfayı yenileyip tekrar deneyin.");
+        }
+    }
+
+    // Geçiş başına: kim yapabilir + kargonun yeni yeri + varsayılan hareket açıklaması.
+    // Admin (actorBranchId = null) şube kontrolünden muaf, ama KONUM kurallarından muaf DEĞİL.
+    private async Task<TransitionTarget> ResolveTransitionAsync(Cargo cargo, CargoStatusChangeDto dto, int? actorBranchId)
+    {
+        var isTransferBetweenCenters = cargo.Status == CargoStatus.AtTransferCenter && dto.NewStatus == CargoStatus.AtTransferCenter;
+
+        // Hedef TM sadece TM → TM aktarmada formdan gelir; diğer geçişlerde sunucu bulur.
+        if (dto.TransferCenterId.HasValue && !isTransferBetweenCenters)
+            throw new BusinessException("Transfer merkezi sadece transfer merkezleri arası aktarmada seçilir.");
+
+        switch (dto.NewStatus)
+        {
+            case CargoStatus.AtOriginBranch:
+                RequireBranch(actorBranchId, cargo.CurrentBranchId, "Kargo şu an sizin şubenizde değil.");
+                return new(cargo.OriginBranchId, null, "Kargo çıkış şubesinde sevke hazırlandı.");
+
+            case CargoStatus.AtTransferCenter when !isTransferBetweenCenters:
+                // Şubeden çıkış: kargo şubenin bağlı olduğu TM'ye gider (formdan TM seçilmez)
+                RequireBranch(actorBranchId, cargo.CurrentBranchId, "Kargo şu an sizin şubenizde değil.");
+                return new(null, cargo.OriginBranch.TransferCenterId, "Kargo transfer merkezine sevk edildi.");
+
+            case CargoStatus.AtTransferCenter:
+                // TM → TM: sistemde TM personeli yok, aktarmayı merkez operasyon (Admin) girer
+                if (actorBranchId.HasValue)
+                    throw new BusinessException("Transfer merkezleri arası aktarmayı sadece merkez operasyon (Admin) yapabilir.");
+
+                var targetCenterId = dto.TransferCenterId
+                    ?? throw new BusinessException("Hedef transfer merkezini seçiniz.");
+                if (targetCenterId == cargo.CurrentTransferCenterId)
+                    throw new BusinessException("Kargo zaten bu transfer merkezinde.");
+                if (!await _transferCenterRepository.AnyAsync(t => t.Id == targetCenterId && t.IsActive))
+                    throw new BusinessException("Hedef transfer merkezi bulunamadı veya pasif.");
+
+                return new(null, targetCenterId, "Kargo başka bir transfer merkezine aktarıldı.");
+
+            case CargoStatus.AtDestinationBranch:
+                // Kargoyu TESLİM ALAN varış şubesidir (TM'den ya da aynı ildeki çıkış şubesinden)
+                RequireBranch(actorBranchId, cargo.DestinationBranchId, "Kargoyu sadece varış şubesi teslim alabilir.");
+                if (cargo.Status == CargoStatus.AtTransferCenter
+                    && cargo.CurrentTransferCenterId != cargo.DestinationBranch.TransferCenterId)
+                    throw new BusinessException("Kargo henüz varış şubesinin bağlı olduğu transfer merkezinde değil. Önce transfer merkezleri arası aktarma yapılmalı.");
+
+                return new(cargo.DestinationBranchId, null, "Kargo varış şubesine ulaştı.");
+
+            case CargoStatus.OutForDelivery:
+                // (Faz 9: dağıtıma çıkışta 6 haneli teslim kodu burada üretilecek.)
+                RequireBranch(actorBranchId, cargo.CurrentBranchId, "Kargo şu an sizin şubenizde değil.");
+                return new(cargo.CurrentBranchId, null,
+                    cargo.Status == CargoStatus.DeliveryFailed ? "Kargo yeniden dağıtıma çıktı." : "Kargo dağıtıma çıktı.");
+
+            default:
+                // Tablo izin verdi ama konum kuralı yazılmamış: sessizce yanlış konum yazmak yerine patla (500).
+                throw new InvalidOperationException($"Konum kuralı tanımsız geçiş: {cargo.Status} → {dto.NewStatus}");
+        }
+    }
+
+    private static void RequireBranch(int? actorBranchId, int? requiredBranchId, string message)
+    {
+        if (actorBranchId.HasValue && actorBranchId != requiredBranchId)
+            throw new BusinessException(message);
+    }
+
+    private sealed record TransitionTarget(int? BranchId, int? TransferCenterId, string DefaultDescription);
+
+    // Hata mesajında Türkçe ad: [Display(Name = "...")] (yoksa enum adı)
+    private static string StatusName(CargoStatus status)
+        => typeof(CargoStatus).GetField(status.ToString())?.GetCustomAttribute<DisplayAttribute>()?.Name
+           ?? status.ToString();
 
     // ---------------- yardımcılar ----------------
 

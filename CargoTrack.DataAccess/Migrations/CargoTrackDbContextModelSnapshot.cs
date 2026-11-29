@@ -376,6 +376,7 @@ namespace CargoTrack.DataAccess.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("TrackingNumber")

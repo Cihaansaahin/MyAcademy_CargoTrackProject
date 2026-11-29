@@ -30,6 +30,11 @@ namespace CargoTrack.DataAccess.Configurations
             // Index'ler
             builder.HasIndex(x => x.TrackingNumber).IsUnique();
             builder.HasIndex(x => x.Status);
+
+            // Faz 8 — OPTIMISTIC CONCURRENCY: EF, Cargo UPDATE'ine "WHERE Status = @okunanDurum" ekler.
+            // İki görevli aynı anda aynı kargoyu ilerletirse ikincisinin UPDATE'i 0 satır etkiler
+            // → DbUpdateConcurrencyException (CargoService yakalar). Kolon değişmez, sadece EF davranışı.
+            builder.Property(x => x.Status).IsConcurrencyToken();
         }
     }
 }
