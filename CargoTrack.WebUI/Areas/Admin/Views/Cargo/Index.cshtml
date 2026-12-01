@@ -1,0 +1,10 @@
+@model PagedResult<CargoListDto>
+@{
+    ViewData["Title"] = "Kargolar";
+}
+
+<h2 class="mb-3">Kargolar</h2>
+<p class="text-muted small">Tüm şubelerin kargoları (merkez operasyon).</p>
+
+<partial name="_StatusMessage" />
+<partial name="_CargoList" model="Model" />

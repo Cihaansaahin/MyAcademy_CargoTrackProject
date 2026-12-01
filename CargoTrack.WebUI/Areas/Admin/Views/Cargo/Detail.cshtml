@@ -1,0 +1,80 @@
+@model CargoDetailDto
+@{
+    ViewData["Title"] = "Kargo Detayı";
+    var s = Model.Summary;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Kargo Detayı</h2>
+    <a asp-action="Index" class="btn btn-link">Listeye dön</a>
+</div>
+
+<partial name="_StatusMessage" />
+
+<div class="row">
+    <div class="col-lg-7">
+        <partial name="_CargoDetailBody" model="Model" />
+    </div>
+    <div class="col-lg-5">
+        @if (Model.CanTransferBetweenCenters)
+        {
+            @* TM → TM aktarma: sistemde TM personeli yok, merkez operasyon girer.
+               Hedef TM listesi controller'da (mevcut TM hariç); seçimin geçerliliğini yine servis kontrol eder. *@
+            <div class="card border-info mb-3">
+                <div class="card-header fw-semibold">Transfer merkezleri arası aktarma</div>
+                <div class="card-body">
+                    <form asp-action="ChangeStatus" asp-route-id="@s.Id" method="post">
+                        <input type="hidden" name="ExpectedStatus" value="@((int)s.Status)" />
+                        <input type="hidden" name="NewStatus" value="@((int)CargoStatus.AtTransferCenter)" />
+                        <div class="mb-2">
+                            <label class="form-label" for="TransferCenterId">Hedef transfer merkezi</label>
+                            <select id="TransferCenterId" name="TransferCenterId" class="form-select" required
+                                    asp-items="ViewBag.TransferCenters as SelectList">
+                                <option value="">Seçiniz</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="TransferDescription">Açıklama <small class="text-muted">(isteğe bağlı)</small></label>
+                            <textarea id="TransferDescription" name="Description" class="form-control" rows="2" maxlength="500"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-info">Aktar</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Yeni hareket</div>
+            <div class="card-body">
+                @if (Model.NextStatuses.Count == 0)
+                {
+                    <p class="text-muted mb-0">Bu durumdan genel hareket ekranıyla ilerlenemez (son durum ya da teslimat/iade ekranı gerekir).</p>
+                }
+                else
+                {
+                    @* Durum değiştiren işlem: POST + anti-forgery (form tag helper token'ı kendisi ekler).
+                       ExpectedStatus = ekranda görülen durum → bu arada kargo ilerlediyse servis "sayfayı yenileyin" der. *@
+                    <form asp-action="ChangeStatus" asp-route-id="@s.Id" method="post">
+                        <input type="hidden" name="ExpectedStatus" value="@((int)s.Status)" />
+                        <div class="mb-2">
+                            <label class="form-label" for="NewStatus">Yeni durum</label>
+                            <select id="NewStatus" name="NewStatus" class="form-select">
+                                @foreach (var next in Model.NextStatuses)
+                                {
+                                    <option value="@((int)next)">@next.GetDisplayName()</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="MoveDescription">Açıklama <small class="text-muted">(isteğe bağlı)</small></label>
+                            <textarea id="MoveDescription" name="Description" class="form-control" rows="2" maxlength="500"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Hareketi kaydet</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <p class="small text-muted">Düzeltme hareketini sadece ilgili şubenin personeli girebilir.</p>
+    </div>
+</div>

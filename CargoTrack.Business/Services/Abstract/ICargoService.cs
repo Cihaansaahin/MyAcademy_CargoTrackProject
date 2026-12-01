@@ -1,4 +1,5 @@
 using CargoTrack.DTO.Cargos;
+using CargoTrack.DTO.Common;
 
 namespace CargoTrack.Business.Services.Abstract;
 
@@ -13,6 +14,15 @@ public interface ICargoService
 
     // Kabul fişi. Şube filtreli: başka şubenin kargosu → 404 (IDOR).
     Task<CargoSummaryDto> GetSummaryAsync(int id);
+
+    // Kargo listesi (takip no araması, durum filtresi, sayfalama). Manager: şubesini ilgilendirenler; Admin: hepsi.
+    Task<PagedResult<CargoListDto>> GetListAsync(CargoListFilterDto filter);
+
+    // Özet + hareket zaman çizelgesi + sonraki durum seçenekleri. Şube filtreli (Admin filtresiz), yoksa 404.
+    Task<CargoDetailDto> GetDetailAsync(int id);
+
+    // Hareket düzeltmesi: geçmiş değişmez, açıklamalı yeni hareket eklenir. Sadece şube personeli.
+    Task AddCorrectionAsync(CargoCorrectionDto dto);
 
     // Genel hareket girişi: geçiş tablosu + şube yetkisi + konum + CargoMovement, tek SaveChanges.
     // Özel kapılar (teslim, başarısız deneme, iade) buradan YAPILAMAZ → Faz 9/10'daki kendi metotları.

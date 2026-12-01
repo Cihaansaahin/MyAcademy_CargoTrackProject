@@ -1,0 +1,95 @@
+@* Kargo listesi: Manager (şube kargoları) ve Admin (tüm kargolar) AYNI tabloyu kullanır.
+   Kimin hangi kargoyu göreceği burada DEĞİL, serviste (sorgudaki şube filtresi) belirlenir. *@
+@using CargoTrack.DTO.Common
+@using CargoTrack.DTO.Cargos
+@using CargoTrack.Entity.Enums
+@using CargoTrack.WebUI.Extensions
+@using System.Globalization
+@model PagedResult<CargoListDto>
+@{
+    var filter = ViewBag.Filter as CargoListFilterDto ?? new CargoListFilterDto();
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var hasFilter = !string.IsNullOrWhiteSpace(filter.Search) || filter.Status.HasValue;
+}
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input name="search" value="@filter.Search" class="form-control" placeholder="Takip numarası (tamamı ya da bir parçası)" />
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">Tüm durumlar</option>
+            @foreach (var s in Enum.GetValues<CargoStatus>())
+            {
+                <option value="@((int)s)" selected="@(filter.Status == s)">@s.GetDisplayName()</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary">Filtrele</button>
+        @if (hasFilter)
+        {
+            <a asp-action="Index" class="btn btn-link">Temizle</a>
+        }
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Takip No</th>
+                    <th>Durum</th>
+                    <th>Çıkış → Varış</th>
+                    <th>Şu an</th>
+                    <th>Kabul</th>
+                    <th>Tahmini teslim</th>
+                    <th class="text-end"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Kayıt bulunamadı.</td></tr>
+                }
+                @foreach (var c in Model.Items)
+                {
+                    <tr>
+                        <td class="font-monospace">@c.TrackingNumber</td>
+                        <td><span class="badge text-bg-secondary">@c.Status.GetDisplayName()</span></td>
+                        <td><code>@c.OriginBranchCode</code> → <code>@c.DestinationBranchCode</code></td>
+                        <td>
+                            @if (c.CurrentLocation is null)
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                            else
+                            {
+                                <code>@c.CurrentLocation</code>
+                                @if (c.IsAtTransferCenter)
+                                {
+                                    <small class="text-muted">(TM)</small>
+                                }
+                            }
+                        </td>
+                        <td>@c.CreatedDate.ToString("dd.MM.yyyy HH:mm", tr)</td>
+                        <td>
+                            @c.EstimatedDeliveryDate.ToString("dd.MM.yyyy", tr)
+                            @if (c.IsDelayed)
+                            {
+                                <span class="badge text-bg-danger ms-1">Gecikmiş</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Detail" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-white">
+        <partial name="_Pager" model="new PagerViewModel(Model.Page, Model.TotalPages, Model.TotalCount, filter.Search, Status: (int?)filter.Status)" />
+    </div>
+</div>

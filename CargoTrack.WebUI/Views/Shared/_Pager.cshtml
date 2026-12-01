@@ -13,16 +13,16 @@
         <nav aria-label="Sayfalar">
             <ul class="pagination pagination-sm mb-0">
                 <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
-                    <a class="page-link" asp-action="@action" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search" asp-route-branchId="@Model.BranchId">&laquo;</a>
+                    <a class="page-link" asp-action="@action" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search" asp-route-branchId="@Model.BranchId" asp-route-status="@Model.Status">&laquo;</a>
                 </li>
                 @for (var i = first; i <= last; i++)
                 {
                     <li class="page-item @(i == Model.Page ? "active" : "")">
-                        <a class="page-link" asp-action="@action" asp-route-page="@i" asp-route-search="@Model.Search" asp-route-branchId="@Model.BranchId">@i</a>
+                        <a class="page-link" asp-action="@action" asp-route-page="@i" asp-route-search="@Model.Search" asp-route-branchId="@Model.BranchId" asp-route-status="@Model.Status">@i</a>
                     </li>
                 }
                 <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
-                    <a class="page-link" asp-action="@action" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search" asp-route-branchId="@Model.BranchId">&raquo;</a>
+                    <a class="page-link" asp-action="@action" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search" asp-route-branchId="@Model.BranchId" asp-route-status="@Model.Status">&raquo;</a>
                 </li>
             </ul>
         </nav>

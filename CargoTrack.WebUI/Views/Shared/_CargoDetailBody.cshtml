@@ -1,0 +1,79 @@
+@* Kargo detayının ortak gövdesi (Manager + Admin): başlık, özet, hareket zaman çizelgesi.
+   İşlem formları (yeni hareket, düzeltme, TM aktarma) rol farkı olduğu için her area'nın kendi Detail view'ında. *@
+@using CargoTrack.DTO.Cargos
+@using CargoTrack.WebUI.Extensions
+@using System.Globalization
+@model CargoDetailDto
+@{
+    var s = Model.Summary;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fs-5 fw-bold font-monospace">@s.TrackingNumber</span>
+        <span>
+            @if (Model.IsDelayed)
+            {
+                <span class="badge text-bg-danger">Gecikmiş</span>
+            }
+            <span class="badge text-bg-primary">@s.Status.GetDisplayName()</span>
+        </span>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Şu an</dt>
+            <dd class="col-sm-8">@(Model.CurrentLocation ?? "-") @(Model.IsAtTransferCenter ? "(transfer merkezi)" : "")</dd>
+            <dt class="col-sm-4">Çıkış → Varış</dt>
+            <dd class="col-sm-8">@s.OriginBranch → @s.DestinationBranch</dd>
+            <dt class="col-sm-4">Gönderici</dt>
+            <dd class="col-sm-8">@s.SenderName (@s.SenderPhone)</dd>
+            <dt class="col-sm-4">Alıcı</dt>
+            <dd class="col-sm-8">@s.ReceiverName (@s.ReceiverPhone)</dd>
+            <dt class="col-sm-4">Teslimat adresi</dt>
+            <dd class="col-sm-8">@s.ReceiverAddress</dd>
+            <dt class="col-sm-4">Teslimat tipi / Ek hizmet</dt>
+            <dd class="col-sm-8">@s.DeliveryType.GetDisplayName() / @s.ExtraServices.GetFlagsDisplayName()</dd>
+            <dt class="col-sm-4">Ağırlık / Desi</dt>
+            <dd class="col-sm-8">@s.Weight.ToString("0.##", tr) kg / @s.Desi.ToString("0.##", tr) desi</dd>
+            <dt class="col-sm-4">Ücret</dt>
+            <dd class="col-sm-8">@s.Price.ToString("N2", tr) TL</dd>
+            <dt class="col-sm-4">Kabul / Tahmini teslim</dt>
+            <dd class="col-sm-8">@s.CreatedDate.ToString("dd.MM.yyyy HH:mm", tr) / @s.EstimatedDeliveryDate.ToString("dd MMMM yyyy dddd", tr)</dd>
+        </dl>
+    </div>
+</div>
+
+<h5 class="mb-3">Hareket geçmişi</h5>
+@* Dikey zaman çizelgesi: eskiden yeniye. Geçmiş append-only; düzeltmeler ayrı satır olarak, sarı işaretle görünür. *@
+<ul class="cargo-timeline mb-4">
+    @foreach (var m in Model.Movements)
+    {
+        <li class="@(m.IsCorrection ? "is-correction" : "")">
+            <div class="small text-muted">@m.MovementDate.ToString("dd.MM.yyyy HH:mm", tr) · @m.PerformedBy</div>
+            <div class="fw-semibold">
+                @if (m.IsCorrection)
+                {
+                    <span class="badge text-bg-warning me-1">Düzeltme</span>
+                    @m.ToStatus.GetDisplayName()
+                }
+                else if (m.FromStatus is null)
+                {
+                    @m.ToStatus.GetDisplayName()
+                }
+                else
+                {
+                    @m.FromStatus.Value.GetDisplayName() <span>→</span> @m.ToStatus.GetDisplayName()
+                }
+            </div>
+            @if (m.Location is not null)
+            {
+                <div class="small">@m.Location @(m.IsTransferCenter ? "(TM)" : "")</div>
+            }
+            @if (!string.IsNullOrEmpty(m.Description))
+            {
+                <div class="small fst-italic">@m.Description</div>
+            }
+        </li>
+    }
+</ul>

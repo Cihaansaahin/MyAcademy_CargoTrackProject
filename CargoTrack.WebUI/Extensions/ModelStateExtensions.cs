@@ -18,4 +18,13 @@ public static class ModelStateExtensions
             modelState.AddModelError(string.Empty, ex.Message);
         }
     }
+
+    // PRG ile geri dönülen küçük formlar (detay sayfasındaki hareket/düzeltme) hatayı TempData'ya tek satır yazar.
+    // [StringLength] gibi model doğrulama hataları servise hiç gitmeden buradan döner.
+    // (Servis hatası için ex.Message yeterli: ValidationFailedException mesajı zaten tüm hataları birleştirir.)
+    public static string ToErrorSummary(this ModelStateDictionary modelState)
+        => string.Join(" ", modelState.Values
+            .SelectMany(v => v.Errors)
+            .Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? "Geçersiz değer." : e.ErrorMessage)
+            .Distinct());
 }

@@ -1,0 +1,13 @@
+@model PagedResult<CargoListDto>
+@{
+    ViewData["Title"] = "Şube Kargoları";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Şube Kargoları</h2>
+    <a asp-action="Create" class="btn btn-primary">+ Kargo Kabul</a>
+</div>
+<p class="text-muted small">Şubenizden çıkan, şubenize gelen ya da şu an şubenizde olan kargolar.</p>
+
+<partial name="_StatusMessage" />
+<partial name="_CargoList" model="Model" />

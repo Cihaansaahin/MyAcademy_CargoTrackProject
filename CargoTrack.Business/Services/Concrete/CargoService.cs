@@ -3,9 +3,11 @@ using CargoTrack.Business.Extensions;
 using CargoTrack.Business.Services.Abstract;
 using CargoTrack.Business.Sla;
 using CargoTrack.Business.StateMachine;
+using CargoTrack.Business.Tracking;
 using CargoTrack.DataAccess.Extensions;
 using CargoTrack.DataAccess.Repositories.Abstract;
 using CargoTrack.DTO.Cargos;
+using CargoTrack.DTO.Common;
 using CargoTrack.DTO.Pricing;
 using CargoTrack.Entity.Common;
 using CargoTrack.Entity.Entities;
@@ -13,6 +15,7 @@ using CargoTrack.Entity.Enums;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using System.Linq.Expressions;
 using System.Reflection;
 
 namespace CargoTrack.Business.Services.Concrete;
@@ -21,6 +24,10 @@ public class CargoService : ICargoService
 {
     private const string TrackingNumberIndex = "IX_Cargos_TrackingNumber";
     private const int MaxSaveAttempts = 3;
+
+    // Düzeltme hareketlerinin açıklama öneki: zaman çizelgesinde insan gözü için işaret.
+    // (Düzeltme olup olmadığına karar veren kural bu metin DEĞİL → IsCorrectionMovement)
+    public const string CorrectionPrefix = "DÜZELTME: ";
 
     private readonly IRepository<Cargo> _cargoRepository;
     private readonly IRepository<CargoMovement> _movementRepository;
@@ -38,6 +45,7 @@ public class CargoService : ICargoService
     private readonly TimeProvider _timeProvider;
     private readonly IValidator<CargoCreateDto> _validator;
     private readonly IValidator<CargoStatusChangeDto> _statusChangeValidator;
+    private readonly IValidator<CargoCorrectionDto> _correctionValidator;
 
     public CargoService(
         IRepository<Cargo> cargoRepository,
@@ -55,7 +63,8 @@ public class CargoService : ICargoService
         IAuditLogService auditLog,
         TimeProvider timeProvider,
         IValidator<CargoCreateDto> validator,
-        IValidator<CargoStatusChangeDto> statusChangeValidator)
+        IValidator<CargoStatusChangeDto> statusChangeValidator,
+        IValidator<CargoCorrectionDto> correctionValidator)
     {
         _cargoRepository = cargoRepository;
         _movementRepository = movementRepository;
@@ -73,6 +82,7 @@ public class CargoService : ICargoService
         _timeProvider = timeProvider;
         _validator = validator;
         _statusChangeValidator = statusChangeValidator;
+        _correctionValidator = correctionValidator;
     }
 
     public async Task<CargoQuoteResultDto> QuoteAsync(CargoCreateDto dto)
@@ -194,38 +204,217 @@ public class CargoService : ICargoService
     }
 
     public async Task<CargoSummaryDto> GetSummaryAsync(int id)
-    {
-        var branchId = RequireBranchId();
-
         // Filtre SORGUDA: başka şubenin kargo Id'si elle yazılırsa "bulunamadı" (varlığı da sızmaz)
-        return await _cargoRepository.GetQueryable()
-            .Where(c => c.Id == id
-                     && (c.OriginBranchId == branchId || c.DestinationBranchId == branchId || c.CurrentBranchId == branchId))
-            .Select(c => new CargoSummaryDto
+        => await ScopedCargos(GetBranchScope())
+               .Where(c => c.Id == id)
+               .Select(SummaryProjection)
+               .FirstOrDefaultAsync()
+           ?? throw new NotFoundException("Kargo bulunamadı.");
+
+    // Kabul fişi ve detay ekranı AYNI alanları gösterir → projeksiyon tek yerde.
+    // Expression olduğu için EF bunu SQL'e çevirir (sadece bu kolonlar SELECT edilir, entity belleğe gelmez).
+    private static readonly Expression<Func<Cargo, CargoSummaryDto>> SummaryProjection = c => new CargoSummaryDto
+    {
+        Id = c.Id,
+        TrackingNumber = c.TrackingNumber,
+        Status = c.Status,
+        CreatedDate = c.CreatedDate,
+        Content = c.Content,
+        SenderName = c.SenderCustomer.FirstName + " " + c.SenderCustomer.LastName,
+        SenderPhone = c.SenderCustomer.Phone,
+        ReceiverName = c.ReceiverCustomer.FirstName + " " + c.ReceiverCustomer.LastName,
+        ReceiverPhone = c.ReceiverCustomer.Phone,
+        ReceiverAddress = c.ReceiverAddress.AddressLine + ", " + c.ReceiverAddress.District + " / " + c.ReceiverAddress.City.Name,
+        OriginBranch = c.OriginBranch.Code + " - " + c.OriginBranch.Name,
+        DestinationBranch = c.DestinationBranch.Code + " - " + c.DestinationBranch.Name,
+        Weight = c.Weight,
+        Desi = c.Desi,
+        ChargeableWeight = c.ChargeableWeight,
+        DeliveryType = c.DeliveryType,
+        ExtraServices = c.ExtraServices,
+        Price = c.Price,
+        EstimatedDeliveryDate = c.EstimatedDeliveryDate
+    };
+
+    // ================= FAZ 8.3: LİSTE, DETAY, DÜZELTME =================
+
+    public async Task<PagedResult<CargoListDto>> GetListAsync(CargoListFilterDto filter)
+    {
+        var query = ScopedCargos(GetBranchScope());
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            // " myc-2026-849251 " → "MYC-2026-849251". Tam numara → eşitlik (unique index'te arama, tek satır).
+            // Parça ("849251" ya da "MYC-2026") → LIKE '%...%' (index'i tarar ama gişede numaranın sonunu yazmak pratik).
+            var term = TrackingNumber.Normalize(filter.Search);
+            query = TrackingNumber.IsValid(term)
+                ? query.Where(c => c.TrackingNumber == term)
+                : query.Where(c => c.TrackingNumber.Contains(term));
+        }
+
+        if (filter.Status is CargoStatus status)
+            query = query.Where(c => c.Status == status);
+
+        // "Bugün" C#'ta hesaplanıp parametre olarak SQL'e gider (DB sunucusunun saatine değil TimeProvider'a güveniriz)
+        var today = Now().Date;
+
+        return await query
+            .OrderByDescending(c => c.CreatedDate).ThenByDescending(c => c.Id)
+            .Select(c => new CargoListDto
             {
                 Id = c.Id,
                 TrackingNumber = c.TrackingNumber,
                 Status = c.Status,
+                OriginBranchCode = c.OriginBranch.Code,
+                DestinationBranchCode = c.DestinationBranch.Code,
+                CurrentLocation = c.CurrentBranch != null ? c.CurrentBranch.Code
+                                : c.CurrentTransferCenter != null ? c.CurrentTransferCenter.Code
+                                : null,
+                IsAtTransferCenter = c.CurrentTransferCenterId != null,
+                EstimatedDeliveryDate = c.EstimatedDeliveryDate,
                 CreatedDate = c.CreatedDate,
-                Content = c.Content,
-                SenderName = c.SenderCustomer.FirstName + " " + c.SenderCustomer.LastName,
-                SenderPhone = c.SenderCustomer.Phone,
-                ReceiverName = c.ReceiverCustomer.FirstName + " " + c.ReceiverCustomer.LastName,
-                ReceiverPhone = c.ReceiverCustomer.Phone,
-                ReceiverAddress = c.ReceiverAddress.AddressLine + ", " + c.ReceiverAddress.District + " / " + c.ReceiverAddress.City.Name,
-                OriginBranch = c.OriginBranch.Code + " - " + c.OriginBranch.Name,
-                DestinationBranch = c.DestinationBranch.Code + " - " + c.DestinationBranch.Name,
-                Weight = c.Weight,
-                Desi = c.Desi,
-                ChargeableWeight = c.ChargeableWeight,
-                DeliveryType = c.DeliveryType,
-                ExtraServices = c.ExtraServices,
-                Price = c.Price,
-                EstimatedDeliveryDate = c.EstimatedDeliveryDate
+                // Saklanmaz, her sorguda hesaplanır (SQL'de CASE WHEN). Kural: IsDelayed(...) ile aynı.
+                IsDelayed = c.EstimatedDeliveryDate < today
+                            && c.Status != CargoStatus.Delivered
+                            && c.Status != CargoStatus.ReturnedToSender
             })
-            .FirstOrDefaultAsync()
-            ?? throw new NotFoundException("Kargo bulunamadı.");
+            .ToPagedResultAsync(filter.Page);
     }
+
+    public async Task<CargoDetailDto> GetDetailAsync(int id)
+    {
+        var branchId = GetBranchScope();
+
+        // 1) Özet + YETKİ: şube filtresi burada. Sonraki sorgular bu kapıdan geçmiş Id ile çalışır.
+        var summary = await ScopedCargos(branchId)
+                          .Where(c => c.Id == id)
+                          .Select(SummaryProjection)
+                          .FirstOrDefaultAsync()
+                      ?? throw new NotFoundException("Kargo bulunamadı.");
+
+        // 2) Konum + "aynı il mi?" (sonraki durum seçenekleri buna bağlı: TM atlama sadece aynı ilde)
+        var state = await _cargoRepository.GetQueryable()
+            .Where(c => c.Id == id)
+            .Select(c => new
+            {
+                c.CurrentTransferCenterId,
+                CurrentLocation = c.CurrentBranch != null ? c.CurrentBranch.Code + " - " + c.CurrentBranch.Name
+                                : c.CurrentTransferCenter != null ? c.CurrentTransferCenter.Code + " - " + c.CurrentTransferCenter.Name
+                                : null,
+                IsSameCity = c.OriginBranch.CityId == c.DestinationBranch.CityId
+            })
+            .FirstAsync();
+
+        // 3) Hareket geçmişi: eskiden yeniye. Aynı saniyedeki iki hareket için Id ikinci anahtar (sıra sabit kalsın).
+        var movements = await _movementRepository.GetQueryable()
+            .Where(m => m.CargoId == id)
+            .OrderBy(m => m.MovementDate).ThenBy(m => m.Id)
+            .Select(m => new CargoMovementDto
+            {
+                FromStatus = m.FromStatus,
+                ToStatus = m.ToStatus,
+                MovementDate = m.MovementDate,
+                Location = m.Branch != null ? m.Branch.Code + " - " + m.Branch.Name
+                         : m.TransferCenter != null ? m.TransferCenter.Code + " - " + m.TransferCenter.Name
+                         : null,
+                IsTransferCenter = m.TransferCenterId != null,
+                PerformedBy = m.EmployeeId == null
+                    ? "Merkez operasyon"
+                    : m.Employee!.FirstName + " " + m.Employee.LastName,
+                Description = m.Description,
+                IsCorrection = m.FromStatus == m.ToStatus && m.EmployeeId != null   // → IsCorrectionMovement
+            })
+            .ToListAsync();
+
+        var isAdmin = _currentUser.IsInRole(RoleNames.Admin);
+
+        // 4) Genel formun seçenekleri: durum makinesinden (özel kapılar hariç).
+        // TM → TM aktarma listeden çıkarılır: hedef TM seçimi isteyen ayrı bir form (sadece Admin).
+        var nextStatuses = CargoStateMachine.GetNextStatuses(summary.Status, state.IsSameCity)
+            .Where(s => !(summary.Status == CargoStatus.AtTransferCenter && s == CargoStatus.AtTransferCenter))
+            .ToList();
+
+        return new CargoDetailDto
+        {
+            Summary = summary,
+            CurrentLocation = state.CurrentLocation,
+            IsAtTransferCenter = state.CurrentTransferCenterId.HasValue,
+            CurrentTransferCenterId = state.CurrentTransferCenterId,
+            IsDelayed = IsDelayed(summary.EstimatedDeliveryDate, summary.Status, Now().Date),
+            Movements = movements,
+            NextStatuses = nextStatuses,
+            CanTransferBetweenCenters = isAdmin && summary.Status == CargoStatus.AtTransferCenter,
+            CanAddCorrection = !isAdmin
+        };
+    }
+
+    // DÜZELTME HAREKETİ — geçmiş SİLİNMEZ ve DEĞİŞTİRİLMEZ (append-only).
+    // Yanlış girilmiş bir hareketi UPDATE/DELETE ile düzeltseydik: "kargo 14:00'te TM'deydi" bilgisi iz bırakmadan
+    // kaybolur, kim neyi neden değiştirdi sorusunun cevabı kalmazdı. Bunun yerine açıklamalı YENİ bir satır eklenir.
+    // Düzeltme kargonun durumunu/konumunu DEĞİŞTİRMEZ: yanlış bir durum ilerlemesinin telafisi durum makinesinde
+    // geri dönüş açmak değil, notla kayda geçirip operasyonu doğru yoldan sürdürmektir.
+    public async Task AddCorrectionAsync(CargoCorrectionDto dto)
+    {
+        await _correctionValidator.ValidateOrThrowAsync(dto);
+        var description = dto.Description.Trim();
+
+        // 1) KİM? Sadece şube personeli. Admin'in personel kaydı yok → hareketin EmployeeId'si boş kalırdı ve
+        //    düzeltmeyi TM aktarmasından ayıran kural (IsCorrectionMovement) bozulurdu.
+        if (_currentUser.IsInRole(RoleNames.Admin))
+            throw new BusinessException("Düzeltme hareketini sadece şube personeli girebilir.");
+
+        var actor = await GetActingEmployeeAsync();   // yazma işlemi → DB'deki güncel şube
+
+        // 2) Sadece şubesini ilgilendiren kargo (IDOR → 404). Kargo güncellenmeyecek → takipsiz, sadece gereken kolonlar.
+        var cargo = await ScopedCargos(actor.BranchId)
+                        .Where(c => c.Id == dto.CargoId)
+                        .Select(c => new { c.Id, c.Status, c.CurrentBranchId, c.CurrentTransferCenterId })
+                        .FirstOrDefaultAsync()
+                    ?? throw new NotFoundException("Kargo bulunamadı.");
+
+        if (cargo.Status != dto.ExpectedStatus)
+            throw new BusinessException("Kargonun durumu siz bu ekrandayken değişmiş. Sayfayı yenileyip tekrar deneyin.");
+
+        // 3) Yeni satır: From = To = mevcut durum, yer = mevcut konum, yapan = personel.
+        await _movementRepository.AddAsync(new CargoMovement
+        {
+            CargoId = cargo.Id,
+            FromStatus = cargo.Status,
+            ToStatus = cargo.Status,
+            MovementDate = Now(),
+            BranchId = cargo.CurrentBranchId,
+            TransferCenterId = cargo.CurrentTransferCenterId,
+            EmployeeId = actor.EmployeeId,
+            Description = CorrectionPrefix + description
+        });
+
+        // 4) Denetim kaydı (Update: kargonun geçmişi güncellendi). Hareket Id'si henüz yok → EntityId = kargo.
+        await _auditLog.AddAsync(AuditActionType.Update, nameof(Cargo), cargo.Id,
+            oldValues: null,
+            newValues: new { cargo.Status, cargo.CurrentBranchId, cargo.CurrentTransferCenterId },
+            description: "Düzeltme hareketi: " + description);
+
+        // 5) TEK SaveChanges: hareket + log birlikte.
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // DÜZELTME Mİ? Kural: FromStatus == ToStatus VE işlemi bir personel yaptı (EmployeeId dolu).
+    // Neden açıklamadaki "DÜZELTME:" önekine bakmıyoruz? Açıklama serbest metin: Admin TM aktarmasına
+    // "DÜZELTME: ..." yazarsa yanlış sınıflanırdı. Yapısal kural ise iki kapıdan geliyor:
+    //   - From == To olan hareketler sadece iki yoldan doğar: TM → TM aktarma ve düzeltme
+    //     (durum makinesinde başka "kendine geçiş" yok; ilk hareketin FromStatus'u null).
+    //   - TM → TM aktarmayı SADECE Admin yapar (EmployeeId null) — ResolveTransitionAsync;
+    //     düzeltmeyi SADECE personel yapar (EmployeeId dolu) — AddCorrectionAsync.
+    // İleride TM personeli eklenirse bu kural gözden geçirilmeli (o zaman hareket tablosuna IsCorrection kolonu).
+    // Not: Projeksiyonda aynı ifade SQL'e çevrilebilsin diye satır içi yazıldı; bu metot kuralın belgesi ve tek C# hali.
+    public static bool IsCorrectionMovement(CargoStatus? fromStatus, CargoStatus toStatus, int? employeeId)
+        => fromStatus == toStatus && employeeId != null;
+
+    // Gecikme: tahmini teslim günü geçti ve kargo son durumda değil. (Listede aynı kural SQL'de.)
+    public static bool IsDelayed(DateTime estimatedDeliveryDate, CargoStatus status, DateTime today)
+        => estimatedDeliveryDate < today
+           && status != CargoStatus.Delivered
+           && status != CargoStatus.ReturnedToSender;
 
     // ================= FAZ 8: DURUM MAKİNESİ =================
     // Sıra önemli: ucuz ve genel kontroller önce, veriye bakanlar sonra; HİÇBİR şey kontrol bitmeden değişmez.
@@ -245,15 +434,10 @@ public class CargoService : ICargoService
         var actorBranchId = actor?.BranchId;
 
         // 3) Kargoyu TAKİPLİ oku (güncellenecek). Şube filtresi SORGUDA: başka şubenin kargosu → 404 (IDOR).
-        var query = _cargoRepository.GetQueryable(asNoTracking: false)
-            .Include(c => c.OriginBranch)
-            .Include(c => c.DestinationBranch)
-            .Where(c => c.Id == dto.CargoId);
-
-        if (actorBranchId is int branchId)
-            query = query.Where(c => c.OriginBranchId == branchId || c.DestinationBranchId == branchId || c.CurrentBranchId == branchId);
-
-        var cargo = await query.FirstOrDefaultAsync()
+        var cargo = await ScopedCargos(actorBranchId, asNoTracking: false)
+                        .Include(c => c.OriginBranch)
+                        .Include(c => c.DestinationBranch)
+                        .FirstOrDefaultAsync(c => c.Id == dto.CargoId)
                     ?? throw new NotFoundException("Kargo bulunamadı.");
 
         // 4) ESKİ EKRAN: kullanıcı "Gönderici şubesinde" görüp karar verdi ama kargo bu arada ilerlemiş olabilir.
@@ -387,6 +571,21 @@ public class CargoService : ICargoService
     // ---------------- yardımcılar ----------------
 
     private DateTime Now() => _timeProvider.GetLocalNow().DateTime;
+
+    // Okuma ekranlarının kapsamı. null = filtresiz (Admin = merkez operasyon, tüm kargolar).
+    // Admin değilse şube ŞART: claim yoksa "her şeyi göster" değil hata (fail closed).
+    private int? GetBranchScope()
+        => _currentUser.IsInRole(RoleNames.Admin) ? null : RequireBranchId();
+
+    // Şube filtresinin TEK tanımı: kargo bu şubeden çıktı, bu şubeye gidiyor ya da şu an bu şubede.
+    // Filtre SORGUDA (WHERE): başka şubenin kargosu "yok" görünür → 404 (IDOR), varlığı da sızmaz.
+    private IQueryable<Cargo> ScopedCargos(int? branchId, bool asNoTracking = true)
+    {
+        var query = _cargoRepository.GetQueryable(asNoTracking);
+        return branchId is int id
+            ? query.Where(c => c.OriginBranchId == id || c.DestinationBranchId == id || c.CurrentBranchId == id)
+            : query;
+    }
 
     private int RequireBranchId()
         => _currentUser.BranchId

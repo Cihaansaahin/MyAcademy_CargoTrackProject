@@ -10,7 +10,8 @@ using System.Globalization;
 
 namespace CargoTrack.WebUI.Areas.Manager.Controllers;
 
-// Kargo kabul (gişe). İnce controller: fiyat, SLA, takip no, şube, sahiplik kontrolleri hep CargoService'te.
+// Kargo kabul (gişe) + şube kargoları (liste, detay, hareket, düzeltme).
+// İnce controller: fiyat, SLA, takip no, şube filtresi, geçiş kuralları hep CargoService'te.
 public class CargoController : ManagerBaseController
 {
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
@@ -93,6 +94,72 @@ public class CargoController : ManagerBaseController
     [HttpGet]
     public async Task<IActionResult> Summary(int id)
         => View(await _cargoService.GetSummaryAsync(id));   // başka şubenin kargosu → NotFound → 404
+
+    // ================= FAZ 8.3: ŞUBE KARGOLARI =================
+
+    // GET: filtre query string'den bağlanır (?search=...&status=3&page=2) → link paylaşılabilir, geri tuşu çalışır
+    [HttpGet]
+    public async Task<IActionResult> Index(CargoListFilterDto filter)
+    {
+        ViewBag.Filter = filter;
+        return View(await _cargoService.GetListAsync(filter));   // şube filtresi serviste (sorguda)
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Detail(int id)
+        => View(await _cargoService.GetDetailAsync(id));         // başka şubenin kargosu → 404
+
+    // Yeni hareket. Hata da başarı da TempData ile detay sayfasına döner (PRG): F5 aynı hareketi ikinci kez yazmaz.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeStatus(int id, CargoStatusChangeDto dto)
+    {
+        dto.CargoId = id;   // Id'yi URL'den al (overposting)
+
+        if (!ModelState.IsValid)
+        {
+            TempData[TempDataKeys.Error] = ModelState.ToErrorSummary();
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        try
+        {
+            await _cargoService.ChangeStatusAsync(dto);
+            TempData[TempDataKeys.Success] = $"Hareket kaydedildi: {dto.NewStatus.GetDisplayName()}.";
+        }
+        catch (BusinessException ex) when (ex is not NotFoundException)
+        {
+            TempData[TempDataKeys.Error] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    // Düzeltme hareketi: geçmiş silinmez, açıklamalı yeni satır eklenir (kural serviste).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddCorrection(int id, CargoCorrectionDto dto)
+    {
+        dto.CargoId = id;
+
+        if (!ModelState.IsValid)
+        {
+            TempData[TempDataKeys.Error] = ModelState.ToErrorSummary();
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        try
+        {
+            await _cargoService.AddCorrectionAsync(dto);
+            TempData[TempDataKeys.Success] = "Düzeltme hareketi eklendi.";
+        }
+        catch (BusinessException ex) when (ex is not NotFoundException)
+        {
+            TempData[TempDataKeys.Error] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Detail), new { id });
+    }
 
     private static string Money(decimal value) => value.ToString("N2", Tr) + " TL";
 
