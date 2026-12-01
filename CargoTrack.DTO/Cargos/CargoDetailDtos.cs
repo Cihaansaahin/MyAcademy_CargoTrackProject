@@ -38,6 +38,14 @@ public class CargoDetailDto
 
     // Teslim edilmişse: kime, ne zaman, kim teslim etti
     public CargoDeliveryInfoDto? Delivery { get; init; }
+
+    // ---- Faz 10: başarısız teslim denemeleri ----
+    // "Teslim edilemedi" bildirimini de teslim formunu gören kişi girer (kargo dağıtımda + onun şubesinden).
+    public bool CanReportFailure => CanDeliver;
+
+    // Eskiden yeniye. Deneme sayısı = bu listenin uzunluğu (ayrı bir sayaç kolonu yok, tek doğru kaynak).
+    public IReadOnlyList<DeliveryAttemptDto> DeliveryAttempts { get; init; } = [];
+    public int MaxDeliveryAttempts { get; init; }
 }
 
 public class CargoMovementDto

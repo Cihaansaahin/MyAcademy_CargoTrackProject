@@ -1,0 +1,70 @@
+@model CargoDeliveryFailDto
+@{
+    ViewData["Title"] = "Teslim Edilemedi";
+    var detail = (CargoDetailDto)ViewBag.Detail;
+    var s = detail.Summary;
+    var attemptNumber = detail.DeliveryAttempts.Count + 1;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Teslim Edilemedi</h2>
+    <div>
+        <a asp-action="Detail" asp-route-id="@s.Id" class="btn btn-outline-secondary">Kargo detayı</a>
+        <a asp-action="Distribution" class="btn btn-link">Dağıtım listesi</a>
+    </div>
+</div>
+
+<partial name="_StatusMessage" />
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between">
+                <span class="fw-bold font-monospace">@s.TrackingNumber</span>
+                <span class="badge text-bg-primary">@s.Status.GetDisplayName()</span>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Alıcı</dt>
+                    <dd class="col-sm-8">@s.ReceiverName (@s.ReceiverPhone)</dd>
+                    <dt class="col-sm-4">Adres</dt>
+                    <dd class="col-sm-8">@s.ReceiverAddress</dd>
+                    <dt class="col-sm-4">Bu deneme</dt>
+                    <dd class="col-sm-8"><strong>@attemptNumber / @detail.MaxDeliveryAttempts</strong></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-danger">
+            <div class="card-header fw-semibold">Teslim edilemedi bildirimi</div>
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                <form asp-action="ReportFailure" asp-route-id="@s.Id" method="post">
+                    <input type="hidden" name="ExpectedStatus" value="@((int)Model.ExpectedStatus)" />
+
+                    <div class="mb-3">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <select asp-for="Reason" asp-items="Html.GetEnumSelectList<DeliveryFailureReason>()" class="form-select">
+                            <option value="">Seçiniz</option>
+                        </select>
+                        <span asp-validation-for="Reason" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <small class="text-muted">("Diğer" seçildiyse zorunlu)</small>
+                        <textarea asp-for="Description" class="form-control" rows="3" maxlength="500"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                        <div class="form-text">Bu açıklama sadece personel ekranında görünür; hareket geçmişine sadece neden yazılır.</div>
+                    </div>
+                    <button type="submit" class="btn btn-danger"
+                            onclick="return confirm('Kargo teslim edilemedi olarak kaydedilecek ve mevcut teslim kodu geçersiz olacak. Devam edilsin mi?');">
+                        Teslim edilemedi olarak kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

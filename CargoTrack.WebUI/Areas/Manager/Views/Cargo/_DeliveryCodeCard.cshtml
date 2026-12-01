@@ -28,6 +28,12 @@
             }
         }
 
+        @if (!onDeliverPage)
+        {
+            @* Faz 10: kapıda teslim edilemediyse neden ile bildirilir (kod kilitli olsa bile yapılabilir) *@
+            <a asp-action="ReportFailure" asp-route-id="@s.Id" class="btn btn-outline-danger mb-2">Teslim edilemedi</a>
+        }
+
         <form asp-action="ResendDeliveryCode" asp-route-id="@s.Id" method="post" class="d-inline">
             <input type="hidden" name="expectedStatus" value="@((int)s.Status)" />
             <input type="hidden" name="returnToDeliver" value="@(onDeliverPage ? "true" : "false")" />

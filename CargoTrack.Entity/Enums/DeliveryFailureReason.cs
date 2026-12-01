@@ -1,15 +1,24 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace CargoTrack.Entity.Enums
 {
-    public enum  DeliveryFailureReason
+    // Teslim edilememe nedeni (Faz 10). DB'de sayı olarak durur; [Display] ekranda ve hareket açıklamasında görünen ad.
+    // Faz 10: "WrongAdress" yazım hatası "WrongAddress" yapıldı (sayı aynı → DB etkilenmez, migration gerekmez).
+    public enum DeliveryFailureReason
     {
-        WrongAdress = 1,           //Adres hatalı
-        RecipientNotFound = 2,     //Alıcı adreste yok
-        Damaged = 3,               //Kargo hatalı
-        Refused = 4,               // Alıcı reddetti
-        Other = 99 
+        [Display(Name = "Adres hatalı / bulunamadı")]
+        WrongAddress = 1,
+
+        [Display(Name = "Alıcı adreste yok")]
+        RecipientNotFound = 2,
+
+        [Display(Name = "Kargo hasarlı")]
+        Damaged = 3,
+
+        [Display(Name = "Alıcı teslim almayı reddetti")]
+        Refused = 4,
+
+        [Display(Name = "Diğer")]
+        Other = 99
     }
 }

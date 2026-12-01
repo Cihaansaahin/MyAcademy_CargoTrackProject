@@ -67,6 +67,37 @@
     </div>
 }
 
+@if (Model.DeliveryAttempts.Count > 0)
+{
+    @* Faz 10: başarısız teslim denemeleri. Serbest açıklama sadece burada (personel ekranı), harekette/audit'te yok. *@
+    <div class="card border-danger mb-4">
+        <div class="card-header fw-semibold text-danger d-flex justify-content-between">
+            <span>Başarısız teslim denemeleri</span>
+            <span>@Model.DeliveryAttempts.Count / @Model.MaxDeliveryAttempts</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                    <tr><th>#</th><th>Tarih</th><th>Neden</th><th>Açıklama</th><th>Bildiren</th></tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.DeliveryAttempts.Count; i++)
+                    {
+                        var a = Model.DeliveryAttempts[i];
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td class="small">@a.AttemptDate.ToString("dd.MM.yyyy HH:mm", tr)</td>
+                            <td>@a.Reason.GetDisplayName()</td>
+                            <td class="small">@(a.Description ?? "-")</td>
+                            <td class="small">@a.ReportedBy</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
 <h5 class="mb-3">Hareket geçmişi</h5>
 @* Dikey zaman çizelgesi: eskiden yeniye. Geçmiş append-only; düzeltmeler ayrı satır olarak, sarı işaretle görünür. *@
 <ul class="cargo-timeline mb-4">

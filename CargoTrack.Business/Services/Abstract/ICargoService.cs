@@ -39,4 +39,9 @@ public interface ICargoService
 
     // Yeni teslim kodu üretip alıcıya SMS gönderir (eski kod geçersiz, deneme sayacı sıfır).
     Task ResendDeliveryCodeAsync(int cargoId, CargoStatus expectedStatus);
+
+    // ---- Faz 10: sorunlu kargo ----
+
+    // "TESLİM EDİLEMEDİ"NİN TEK KAPISI: neden zorunlu, DeliveryException + kod imhası + hareket + audit tek SaveChanges.
+    Task ReportDeliveryFailureAsync(CargoDeliveryFailDto dto);
 }

@@ -236,6 +236,54 @@ public class CargoController : ManagerBaseController
             : RedirectToAction(nameof(Detail), new { id });
     }
 
+    // ================= FAZ 10: TESLİM EDİLEMEDİ =================
+
+    [HttpGet]
+    public async Task<IActionResult> ReportFailure(int id)
+    {
+        var detail = await _cargoService.GetDetailAsync(id);       // başka şubenin kargosu → 404
+        if (!detail.CanReportFailure)
+        {
+            TempData[TempDataKeys.Error] = "Bu kargo için şu an teslim edilemedi bildirimi yapılamaz.";
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        ViewBag.Detail = detail;
+        return View(new CargoDeliveryFailDto { CargoId = id, ExpectedStatus = detail.Summary.Status });
+    }
+
+    // Hata olursa form geri gösterilir (yazılan açıklama kaybolmasın); başarıda PRG ile detaya.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReportFailure(int id, CargoDeliveryFailDto dto)
+    {
+        dto.CargoId = id;   // URL'den (overposting)
+
+        if (ModelState.IsValid)
+        {
+            try
+            {
+                await _cargoService.ReportDeliveryFailureAsync(dto);
+                TempData[TempDataKeys.Success] = "Teslim edilemedi olarak kaydedildi. Kargo şubede, yeniden dağıtım bekliyor.";
+                return RedirectToAction(nameof(Detail), new { id });
+            }
+            catch (BusinessException ex) when (ex is not NotFoundException)
+            {
+                ModelState.AddBusinessError(ex);
+            }
+        }
+
+        var detail = await _cargoService.GetDetailAsync(id);
+        if (!detail.CanReportFailure)
+        {
+            TempData[TempDataKeys.Error] = ModelState.ToErrorSummary();
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        ViewBag.Detail = detail;
+        return View(dto);
+    }
+
     private static string Money(decimal value) => value.ToString("N2", Tr) + " TL";
 
     private async Task FillLookupsAsync()

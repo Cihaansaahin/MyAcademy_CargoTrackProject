@@ -44,6 +44,11 @@ else
                                 {
                                     <span class="badge text-bg-info ms-1">Ekspres</span>
                                 }
+                                @if (c.FailedDeliveryAttempts > 0)
+                                {
+                                    @* Kurye bilsin: kaçıncı deneme (son deneme ise iade sınırında) *@
+                                    <span class="badge text-bg-warning ms-1">@(c.FailedDeliveryAttempts + 1). deneme</span>
+                                }
                             </td>
                             <td>@c.ReceiverName<br /><small class="text-muted">@c.ReceiverPhone</small></td>
                             <td class="small">@c.ReceiverAddress</td>
@@ -75,6 +80,7 @@ else
                             </td>
                             <td class="text-end">
                                 <a asp-action="Deliver" asp-route-id="@c.Id" class="btn btn-sm btn-success">Teslim et</a>
+                                <a asp-action="ReportFailure" asp-route-id="@c.Id" class="btn btn-sm btn-outline-danger">Teslim edilemedi</a>
                             </td>
                         </tr>
                     }

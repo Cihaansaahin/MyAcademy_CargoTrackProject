@@ -56,4 +56,39 @@ public class DistributionListItemDto
     public DateTime? DispatchedAt { get; init; }   // son "dağıtıma çıktı" hareketinin zamanı
     public bool HasDeliveryCode { get; init; }
     public int DeliveryCodeFailedAttempts { get; init; }
+
+    // Faz 10: bu kargo daha önce kaç kez teslim edilemedi (kurye "son şans" olduğunu görsün)
+    public int FailedDeliveryAttempts { get; init; }
+}
+
+// ---- Faz 10: başarısız teslim denemesi ----
+
+// "TESLİM EDİLEMEDİ" FORMU. Kurye kapıda teslim edemediğinde NEDENİYLE birlikte bildirir.
+// Formda OLMAYANLAR: personel, tarih, şube, deneme sayısı → hepsi sunucuda.
+public class CargoDeliveryFailDto
+{
+    // URL'den alınır (controller yazar)
+    public int CargoId { get; set; }
+
+    // Ekranda görülen durum (eski ekran kontrolü)
+    public CargoStatus ExpectedStatus { get; set; }
+
+    // Nullable: formda "Seçiniz" boş seçenek → seçilmezse Required yakalar (int olsaydı 0 gelir, sessizce geçerdi)
+    [Required(ErrorMessage = "{0} seçiniz.")]
+    [Display(Name = "Teslim edilememe nedeni")]
+    public DeliveryFailureReason? Reason { get; set; }
+
+    // "Diğer" seçilirse zorunlu (kural validator'da). Uzunluk DeliveryExceptionConfiguration ile aynı.
+    [StringLength(500, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    [Display(Name = "Açıklama")]
+    public string? Description { get; set; }
+}
+
+// Detay ekranındaki "Teslim denemeleri" satırı (DeliveryException tablosundan)
+public class DeliveryAttemptDto
+{
+    public DateTime AttemptDate { get; init; }
+    public DeliveryFailureReason Reason { get; init; }
+    public string? Description { get; init; }
+    public string ReportedBy { get; init; } = string.Empty;   // bildiren personel
 }

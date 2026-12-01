@@ -53,6 +53,8 @@ public class CargoService : ICargoService
     private readonly DeliveryCodeHasher _deliveryCodeHasher;
     private readonly ISmsSender _smsSender;
     private readonly ILogger<CargoService> _logger;
+    private readonly IRepository<DeliveryException> _deliveryExceptionRepository;
+    private readonly IValidator<CargoDeliveryFailDto> _deliveryFailValidator;
 
     public CargoService(
         IRepository<Cargo> cargoRepository,
@@ -76,7 +78,9 @@ public class CargoService : ICargoService
         IValidator<CargoDeliverDto> deliverValidator,
         DeliveryCodeHasher deliveryCodeHasher,
         ISmsSender smsSender,
-        ILogger<CargoService> logger)
+        ILogger<CargoService> logger,
+        IRepository<DeliveryException> deliveryExceptionRepository,
+        IValidator<CargoDeliveryFailDto> deliveryFailValidator)
     {
         _cargoRepository = cargoRepository;
         _movementRepository = movementRepository;
@@ -100,6 +104,8 @@ public class CargoService : ICargoService
         _deliveryCodeHasher = deliveryCodeHasher;
         _smsSender = smsSender;
         _logger = logger;
+        _deliveryExceptionRepository = deliveryExceptionRepository;
+        _deliveryFailValidator = deliveryFailValidator;
     }
 
     public async Task<CargoQuoteResultDto> QuoteAsync(CargoCreateDto dto)
@@ -374,6 +380,19 @@ public class CargoService : ICargoService
                 })
                 .FirstOrDefaultAsync();
 
+        // 6) Faz 10: başarısız teslim denemeleri (eskiden yeniye). Açıklama serbest metin → sadece personel ekranında.
+        var attempts = await _deliveryExceptionRepository.GetQueryable()
+            .Where(x => x.CargoId == id)
+            .OrderBy(x => x.AttemptDate).ThenBy(x => x.Id)
+            .Select(x => new DeliveryAttemptDto
+            {
+                AttemptDate = x.AttemptDate,
+                Reason = x.Reason,
+                Description = x.Description,
+                ReportedBy = x.Employee.FirstName + " " + x.Employee.LastName
+            })
+            .ToListAsync();
+
         return new CargoDetailDto
         {
             Summary = summary,
@@ -390,7 +409,9 @@ public class CargoService : ICargoService
             HasDeliveryCode = state.HasDeliveryCode,
             DeliveryCodeFailedAttempts = state.DeliveryCodeFailedAttempts,
             DeliveryCodeMaxAttempts = DeliveryCode.MaxFailedAttempts,
-            Delivery = delivery
+            Delivery = delivery,
+            DeliveryAttempts = attempts,
+            MaxDeliveryAttempts = DeliveryAttempts.MaxFailedAttempts
         };
     }
 
@@ -653,7 +674,8 @@ public class CargoService : ICargoService
                     .Where(m => m.ToStatus == CargoStatus.OutForDelivery)
                     .Max(m => (DateTime?)m.MovementDate),
                 HasDeliveryCode = c.DeliveryCodeHash != null,
-                DeliveryCodeFailedAttempts = c.DeliveryCodeFailedAttempts
+                DeliveryCodeFailedAttempts = c.DeliveryCodeFailedAttempts,
+                FailedDeliveryAttempts = c.DeliveryExceptions.Count()
             })
             .ToListAsync();
     }
@@ -796,6 +818,95 @@ public class CargoService : ICargoService
         await SaveOrConcurrencyErrorAsync();
         await SendDeliveryCodeSmsAsync(cargo, issued);   // kayıttan SONRA (bkz. ChangeStatusAsync 11)
     }
+
+    // ================= FAZ 10: BAŞARISIZ TESLİM DENEMESİ =================
+
+    // "TESLİM EDİLEMEDİ"NİN TEK KAPISI. DeliveryFailed durumuna başka yoldan gidilemez (ChangeStatusAsync özel kapıyı reddeder).
+    // Neden ayrı kapı? Genel hareket formunda açıklama isteğe bağlı: "Teslim edilemedi" nedensiz girilebilirdi.
+    // Nedeni olmayan başarısız deneme bir BEYANDIR ("gittim, yoktu"); neden + kayıt + personel → izlenebilir olay.
+    // Sıra Deliver ile aynı kalıp: ucuz kontroller → kim → kargo (şube filtreli) → eski ekran → durum → konum → YAZ.
+    public async Task ReportDeliveryFailureAsync(CargoDeliveryFailDto dto)
+    {
+        dto.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
+        await _deliveryFailValidator.ValidateOrThrowAsync(dto);
+        var reason = dto.Reason!.Value;   // validator NotNull garanti etti
+
+        // 1) KİM? Sahadaki şube personeli (DeliveryException.EmployeeId zorunlu; Admin'in personel kaydı yok).
+        if (_currentUser.IsInRole(RoleNames.Admin))
+            throw new BusinessException("Teslim edilemedi bildirimini sadece şube personeli girebilir.");
+        var actor = await GetActingEmployeeAsync();
+
+        // 2) Kargo TAKİPLİ + şube filtreli (başka şubenin kargosu → 404)
+        var cargo = await ScopedCargos(actor.BranchId, asNoTracking: false)
+                        .FirstOrDefaultAsync(c => c.Id == dto.CargoId)
+                    ?? throw new NotFoundException("Kargo bulunamadı.");
+
+        // 3) Eski ekran
+        if (cargo.Status != dto.ExpectedStatus)
+            throw new BusinessException("Kargonun durumu siz bu ekrandayken değişmiş. Sayfayı yenileyip tekrar deneyin.");
+
+        // 4) Durum makinesi: sadece dağıtımdaki kargo "teslim edilemedi" olur
+        if (!CargoStateMachine.CanTransition(cargo.Status, CargoStatus.DeliveryFailed, isSameCity: false))
+            throw new BusinessException($"'{StatusName(cargo.Status)}' durumundaki kargo için teslim edilemedi bildirimi yapılamaz.");
+
+        // 5) Konum: kargoyu dağıtıma çıkaran (şu an bulunduğu) şube
+        RequireBranch(actor.BranchId, cargo.CurrentBranchId, "Bu kargo sizin şubenizden dağıtımda değil.");
+
+        // 6) Bu kaçıncı deneme? AYRI SAYAÇ KOLONU YOK: deneme sayısı = DeliveryException satır sayısı (tek doğru kaynak).
+        //    Paralel iki bildirim: ikisi de "1. deneme" sayabilir ama Status concurrency token'ı ikincisini reddeder
+        //    (ikisi de OutForDelivery okudu, ilki DeliveryFailed yazdı → ikincinin UPDATE'i 0 satır).
+        var attemptNumber = await _deliveryExceptionRepository.GetQueryable()
+                                .CountAsync(x => x.CargoId == cargo.Id) + 1;
+
+        var now = Now();
+        var fromStatus = cargo.Status;
+        var reasonName = ReasonName(reason);
+
+        // 7) Olay kaydı: neden, serbest açıklama, zaman, personel. Serbest açıklama SADECE burada
+        //    (kurye "komşuya bırakılamadı, Ahmet Bey'in kızı..." yazabilir → hareket/audit'e girmez).
+        await _deliveryExceptionRepository.AddAsync(new DeliveryException
+        {
+            CargoId = cargo.Id,
+            Reason = reason,
+            Description = dto.Description,
+            AttemptDate = now,
+            EmployeeId = actor.EmployeeId
+        });
+
+        // 8) Durum değişir, KONUM DEĞİŞMEZ: kargo kuryeyle şubeye geri döner (CurrentBranchId aynı şube).
+        //    KOD İMHASI: kapıda kullanılmayan kod artık geçersiz. Kargo şube rafındayken geçerli bir kod ortada
+        //    dolaşmasın; yeniden dağıtımda zaten YENİ kod üretilir (ChangeStatusAsync 7b).
+        cargo.Status = CargoStatus.DeliveryFailed;
+        cargo.DeliveryCodeHash = null;
+        cargo.DeliveryCodeFailedAttempts = 0;
+
+        // 9) Hareket: neden adı var (herkese açık takipte "Alıcı adreste yok" görünmesi sorun değil),
+        //    serbest açıklama YOK (kişisel veri içerebilir; hareketler Faz 11'de herkese açık).
+        await _movementRepository.AddAsync(new CargoMovement
+        {
+            CargoId = cargo.Id,
+            FromStatus = fromStatus,
+            ToStatus = CargoStatus.DeliveryFailed,
+            MovementDate = now,
+            BranchId = cargo.CurrentBranchId,
+            EmployeeId = actor.EmployeeId,
+            Description = $"Teslim edilemedi: {reasonName} ({attemptNumber}. deneme)."
+        });
+
+        // 10) Audit: durum + deneme numarası + neden. Serbest açıklama yok (veri minimizasyonu).
+        await _auditLog.AddAsync(AuditActionType.StatusChange, nameof(Cargo), cargo.Id,
+            oldValues: new { Status = fromStatus },
+            newValues: new { cargo.Status, Reason = reason, AttemptNumber = attemptNumber },
+            description: $"Durum: {StatusName(fromStatus)} → {StatusName(CargoStatus.DeliveryFailed)} " +
+                         $"({reasonName}, deneme {attemptNumber}/{DeliveryAttempts.MaxFailedAttempts})");
+
+        // 11) TEK SaveChanges: olay + durum + kod imhası + hareket + audit ya hep ya hiç.
+        await SaveOrConcurrencyErrorAsync();
+    }
+
+    private static string ReasonName(DeliveryFailureReason reason)
+        => typeof(DeliveryFailureReason).GetField(reason.ToString())?.GetCustomAttribute<DisplayAttribute>()?.Name
+           ?? reason.ToString();
 
     private async Task SaveOrConcurrencyErrorAsync()
     {
