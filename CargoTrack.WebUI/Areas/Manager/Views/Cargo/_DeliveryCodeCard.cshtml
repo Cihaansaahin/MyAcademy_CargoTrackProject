@@ -1,0 +1,40 @@
+@* Teslimat kartı (detay + teslim sayfası). Kodun KENDİSİ hiçbir ekranda yok: sadece var mı / kaç hata / kilitli mi. *@
+@model CargoDetailDto
+@{
+    var s = Model.Summary;
+    var onDeliverPage = ViewContext.RouteData.Values["action"]?.ToString() == "Deliver";
+}
+
+<div class="card border-success mb-3">
+    <div class="card-header fw-semibold">Teslimat</div>
+    <div class="card-body">
+        @if (!Model.HasDeliveryCode)
+        {
+            <div class="alert alert-warning py-2 small">Bu kargonun geçerli teslim kodu yok (kod sistemi öncesi dağıtıma çıkmış ya da kod kullanılmış). Alıcıya yeni kod gönderin.</div>
+        }
+        else if (Model.IsDeliveryCodeLocked)
+        {
+            <div class="alert alert-danger py-2 small">Teslim kodu @Model.DeliveryCodeMaxAttempts kez yanlış girildi ve kilitlendi. Alıcıya yeni kod gönderin.</div>
+        }
+        else
+        {
+            <p class="small mb-2">
+                Teslim kodu alıcıya SMS ile gönderildi.
+                Hatalı deneme: <strong>@Model.DeliveryCodeFailedAttempts / @Model.DeliveryCodeMaxAttempts</strong>
+            </p>
+            @if (!onDeliverPage)
+            {
+                <a asp-action="Deliver" asp-route-id="@s.Id" class="btn btn-success mb-2">Teslim et</a>
+            }
+        }
+
+        <form asp-action="ResendDeliveryCode" asp-route-id="@s.Id" method="post" class="d-inline">
+            <input type="hidden" name="expectedStatus" value="@((int)s.Status)" />
+            <input type="hidden" name="returnToDeliver" value="@(onDeliverPage ? "true" : "false")" />
+            <button type="submit" class="btn btn-outline-secondary btn-sm"
+                    onclick="return confirm('Alıcıya yeni kod gönderilecek, önceki kod geçersiz olacak. Devam edilsin mi?');">
+                Yeni kod gönder
+            </button>
+        </form>
+    </div>
+</div>

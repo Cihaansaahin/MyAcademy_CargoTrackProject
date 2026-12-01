@@ -48,6 +48,8 @@ public class CargoService : ICargoService
     private readonly IValidator<CargoCreateDto> _validator;
     private readonly IValidator<CargoStatusChangeDto> _statusChangeValidator;
     private readonly IValidator<CargoCorrectionDto> _correctionValidator;
+    private readonly IRepository<Delivery> _deliveryRepository;
+    private readonly IValidator<CargoDeliverDto> _deliverValidator;
     private readonly DeliveryCodeHasher _deliveryCodeHasher;
     private readonly ISmsSender _smsSender;
     private readonly ILogger<CargoService> _logger;
@@ -70,6 +72,8 @@ public class CargoService : ICargoService
         IValidator<CargoCreateDto> validator,
         IValidator<CargoStatusChangeDto> statusChangeValidator,
         IValidator<CargoCorrectionDto> correctionValidator,
+        IRepository<Delivery> deliveryRepository,
+        IValidator<CargoDeliverDto> deliverValidator,
         DeliveryCodeHasher deliveryCodeHasher,
         ISmsSender smsSender,
         ILogger<CargoService> logger)
@@ -91,6 +95,8 @@ public class CargoService : ICargoService
         _validator = validator;
         _statusChangeValidator = statusChangeValidator;
         _correctionValidator = correctionValidator;
+        _deliveryRepository = deliveryRepository;
+        _deliverValidator = deliverValidator;
         _deliveryCodeHasher = deliveryCodeHasher;
         _smsSender = smsSender;
         _logger = logger;
@@ -309,6 +315,11 @@ public class CargoService : ICargoService
             .Select(c => new
             {
                 c.CurrentTransferCenterId,
+                c.CurrentBranchId,
+                c.DestinationBranchId,
+                DestinationTransferCenterId = (int?)c.DestinationBranch.TransferCenterId,
+                HasDeliveryCode = c.DeliveryCodeHash != null,   // sadece "var mı" — hash'in kendisi ekrana gelmez
+                c.DeliveryCodeFailedAttempts,
                 CurrentLocation = c.CurrentBranch != null ? c.CurrentBranch.Code + " - " + c.CurrentBranch.Name
                                 : c.CurrentTransferCenter != null ? c.CurrentTransferCenter.Code + " - " + c.CurrentTransferCenter.Name
                                 : null,
@@ -341,9 +352,27 @@ public class CargoService : ICargoService
 
         // 4) Genel formun seçenekleri: durum makinesinden (özel kapılar hariç).
         // TM → TM aktarma listeden çıkarılır: hedef TM seçimi isteyen ayrı bir form (sadece Admin).
+        // Faz 9 (iyileştirme 1): kullanıcının YAPAMAYACAĞI seçenekler de listeden çıkar (ör. kargo İstanbul'dayken
+        // varış şubesine "Gönderici şubesinde"). Asıl kilit hâlâ serviste (ResolveTransitionAsync); bu sadece kolaylık.
         var nextStatuses = CargoStateMachine.GetNextStatuses(summary.Status, state.IsSameCity)
             .Where(s => !(summary.Status == CargoStatus.AtTransferCenter && s == CargoStatus.AtTransferCenter))
+            .Where(s => CanOfferTransition(summary.Status, s, branchId, state.CurrentBranchId,
+                                           state.DestinationBranchId, state.CurrentTransferCenterId, state.DestinationTransferCenterId))
             .ToList();
+
+        // 5) Teslim bilgisi (sadece teslim edilmiş kargoda). Teslim alanın adı burada, harekette/audit'te değil.
+        var delivery = summary.Status != CargoStatus.Delivered ? null
+            : await _deliveryRepository.GetQueryable()
+                .Where(d => d.CargoId == id)
+                .Select(d => new CargoDeliveryInfoDto
+                {
+                    DeliveredDate = d.DeliveredDate,
+                    ReceivedByName = d.ReceivedByName,
+                    ReceiverRelation = d.ReceiverRelation,
+                    Note = d.Note,
+                    DeliveredBy = d.Employee.FirstName + " " + d.Employee.LastName
+                })
+                .FirstOrDefaultAsync();
 
         return new CargoDetailDto
         {
@@ -355,8 +384,38 @@ public class CargoService : ICargoService
             Movements = movements,
             NextStatuses = nextStatuses,
             CanTransferBetweenCenters = isAdmin && summary.Status == CargoStatus.AtTransferCenter,
-            CanAddCorrection = !isAdmin
+            CanAddCorrection = !isAdmin,
+            // Teslimatı kargoyu dağıtıma çıkaran (şu an bulunduğu) şubenin personeli girer.
+            CanDeliver = !isAdmin && summary.Status == CargoStatus.OutForDelivery && state.CurrentBranchId == branchId,
+            HasDeliveryCode = state.HasDeliveryCode,
+            DeliveryCodeFailedAttempts = state.DeliveryCodeFailedAttempts,
+            DeliveryCodeMaxAttempts = DeliveryCode.MaxFailedAttempts,
+            Delivery = delivery
         };
+    }
+
+    // "Bu kullanıcıya bu seçeneği gösterelim mi?" — ResolveTransitionAsync'teki konum/yetki kurallarının ekran hali.
+    // SAF (DB yok) → birim testli. actorBranchId null = Admin (şube kontrolünden muaf, konum kuralından değil).
+    public static bool CanOfferTransition(CargoStatus from, CargoStatus to, int? actorBranchId,
+        int? currentBranchId, int destinationBranchId, int? currentTransferCenterId, int? destinationTransferCenterId)
+    {
+        switch (to)
+        {
+            case CargoStatus.AtOriginBranch:
+            case CargoStatus.AtTransferCenter:
+            case CargoStatus.OutForDelivery:
+                // Şubeden yapılan işlemler: kargo şu an bu şubede olmalı
+                return actorBranchId is null || actorBranchId == currentBranchId;
+
+            case CargoStatus.AtDestinationBranch:
+                // Teslim alan varış şubesi; TM'den alınıyorsa kargo varış şubesinin TM'sinde olmalı
+                if (from == CargoStatus.AtTransferCenter && currentTransferCenterId != destinationTransferCenterId)
+                    return false;
+                return actorBranchId is null || actorBranchId == destinationBranchId;
+
+            default:
+                return false;
+        }
     }
 
     // DÜZELTME HAREKETİ — geçmiş SİLİNMEZ ve DEĞİŞTİRİLMEZ (append-only).
@@ -482,20 +541,9 @@ public class CargoService : ICargoService
         //     Eski kod bu satırda geçersiz olur (hash'in üstüne yazılır), deneme sayacı sıfırlanır.
         //     DB'ye kodun kendisi değil HMAC'i yazılır. Düz kod sadece bu metodun içinde yaşar → SMS'e gider.
         //     Hareket açıklamasına, audit'e, log'a KOD YAZILMAZ: personel görürse kanıt değeri kalmaz.
-        string? plainDeliveryCode = null;
-        string? receiverPhone = null;
+        IssuedDeliveryCode? issuedCode = null;
         if (dto.NewStatus == CargoStatus.OutForDelivery)
-        {
-            plainDeliveryCode = DeliveryCode.Generate();
-            cargo.DeliveryCodeHash = _deliveryCodeHasher.Hash(plainDeliveryCode);
-            cargo.DeliveryCodeFailedAttempts = 0;
-
-            // Telefonu şimdi oku (SaveChanges'tan önce): sadece tek kolon, alıcının diğer bilgileri gelmez.
-            receiverPhone = await _customerRepository.GetQueryable()
-                .Where(c => c.Id == cargo.ReceiverCustomerId)
-                .Select(c => c.Phone)
-                .FirstOrDefaultAsync();
-        }
+            issuedCode = await IssueDeliveryCodeAsync(cargo);
 
         // 8) Hareket: geçmiş SİLİNMEZ, sadece eklenir (append-only). Eski/yeni durum, yer, personel, açıklama.
         await _movementRepository.AddAsync(new CargoMovement
@@ -530,15 +578,36 @@ public class CargoService : ICargoService
 
         // 11) SMS, kayıt BAŞARILI olduktan SONRA gider. SMS dış sistemdir, transaction'a giremez (geri alınamaz).
         //     Önce gönderseydik ve SaveChanges patlasaydı alıcının elinde DB'de olmayan bir kod kalırdı.
-        if (plainDeliveryCode is not null)
-            await SendDeliveryCodeSmsAsync(cargo, receiverPhone, plainDeliveryCode);
+        if (issuedCode is not null)
+            await SendDeliveryCodeSmsAsync(cargo, issuedCode);
     }
+
+    // Yeni teslim kodu: üret → HMAC'ini kargoya yaz → sayaç sıfır. Eski kod bu anda geçersiz olur.
+    // Düz kod sadece dönüş değerinde yaşar (SMS'e gider), hiçbir yere kaydedilmez.
+    // Kullanan iki kapı: dağıtıma çıkış (ChangeStatusAsync) ve "yeni kod gönder" (ResendDeliveryCodeAsync).
+    private async Task<IssuedDeliveryCode> IssueDeliveryCodeAsync(Cargo cargo)
+    {
+        var plainCode = DeliveryCode.Generate();
+        cargo.DeliveryCodeHash = _deliveryCodeHasher.Hash(plainCode);
+        cargo.DeliveryCodeFailedAttempts = 0;
+
+        // Telefonu SaveChanges'tan ÖNCE oku: sadece tek kolon, alıcının diğer bilgileri gelmez.
+        var receiverPhone = await _customerRepository.GetQueryable()
+            .Where(c => c.Id == cargo.ReceiverCustomerId)
+            .Select(c => c.Phone)
+            .FirstOrDefaultAsync();
+
+        return new IssuedDeliveryCode(plainCode, receiverPhone);
+    }
+
+    private sealed record IssuedDeliveryCode(string PlainCode, string? ReceiverPhone);
 
     // SMS gitmezse kargo yine dağıtımda kalır (DB doğru). Hatayı yutmuyoruz, LOG'luyoruz ama kullanıcıya 500 de
     // göstermiyoruz: durum değişikliği gerçekten yapıldı, "hata" görürse tekrar basar ve "eski ekran" hatası alır.
     // Çözüm yolu 9.2/9.3: şube "yeni kod gönder" ile yeni kod üretir.
-    private async Task SendDeliveryCodeSmsAsync(Cargo cargo, string? receiverPhone, string plainDeliveryCode)
+    private async Task SendDeliveryCodeSmsAsync(Cargo cargo, IssuedDeliveryCode issued)
     {
+        var (plainDeliveryCode, receiverPhone) = (issued.PlainCode, issued.ReceiverPhone);
         if (string.IsNullOrWhiteSpace(receiverPhone))
         {
             _logger.LogError("Teslim kodu gönderilemedi: alıcı telefonu yok. Kargo {CargoId}", cargo.Id);
@@ -555,6 +624,188 @@ public class CargoService : ICargoService
         {
             // Log'a KOD yazılmaz, sadece kargo Id'si.
             _logger.LogError(ex, "Teslim kodu SMS'i gönderilemedi. Kargo {CargoId}", cargo.Id);
+        }
+    }
+
+    // ================= FAZ 9: DAĞITIM LİSTESİ + TESLİMAT =================
+
+    // Şubenin bugünkü dağıtım listesi: şu an bu şubeden dağıtımda olan kargolar. Kurye adres ve telefona ihtiyaç duyar.
+    // Sayfalama yok (bir şubenin günlük dağıtımı yüzlerle sınırlı); tahmini teslimi en erken olan önce.
+    public async Task<IReadOnlyList<DistributionListItemDto>> GetDistributionListAsync()
+    {
+        var branchId = RequireBranchId();   // Admin'in şubesi yok → fail closed
+        var today = Now().Date;
+
+        return await _cargoRepository.GetQueryable()
+            .Where(c => c.Status == CargoStatus.OutForDelivery && c.CurrentBranchId == branchId)
+            .OrderBy(c => c.EstimatedDeliveryDate).ThenBy(c => c.TrackingNumber)
+            .Select(c => new DistributionListItemDto
+            {
+                Id = c.Id,
+                TrackingNumber = c.TrackingNumber,
+                ReceiverName = c.ReceiverCustomer.FirstName + " " + c.ReceiverCustomer.LastName,
+                ReceiverPhone = c.ReceiverCustomer.Phone,
+                ReceiverAddress = c.ReceiverAddress.AddressLine + ", " + c.ReceiverAddress.District + " / " + c.ReceiverAddress.City.Name,
+                DeliveryType = c.DeliveryType,
+                EstimatedDeliveryDate = c.EstimatedDeliveryDate,
+                IsDelayed = c.EstimatedDeliveryDate < today,   // dağıtımdaki kargo zaten teslim/iade edilmemiş
+                DispatchedAt = c.Movements
+                    .Where(m => m.ToStatus == CargoStatus.OutForDelivery)
+                    .Max(m => (DateTime?)m.MovementDate),
+                HasDeliveryCode = c.DeliveryCodeHash != null,
+                DeliveryCodeFailedAttempts = c.DeliveryCodeFailedAttempts
+            })
+            .ToListAsync();
+    }
+
+    // TESLİMİN TEK KAPISI. "Teslim edildi" durumuna başka hiçbir yoldan gidilemez (ChangeStatusAsync özel kapıyı reddeder).
+    // Sıra: ucuz kontroller → kim → kargo (şube filtreli) → eski ekran → durum → konum → kod var/kilitli mi → DOĞRULAMA.
+    public async Task DeliverAsync(CargoDeliverDto dto)
+    {
+        // Kurye kodu "123 456" diye yazabilir → boşlukları at. Metinler kırpılır.
+        dto.DeliveryCode = (dto.DeliveryCode ?? string.Empty).Replace(" ", "");
+        dto.ReceivedByName = (dto.ReceivedByName ?? string.Empty).Trim();
+        dto.ReceiverRelation = string.IsNullOrWhiteSpace(dto.ReceiverRelation) ? null : dto.ReceiverRelation.Trim();
+        dto.Note = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim();
+        await _deliverValidator.ValidateOrThrowAsync(dto);
+
+        // 1) KİM? Teslimi sahadaki şube personeli girer (Delivery.EmployeeId zorunlu). Admin'in personel kaydı yok.
+        if (_currentUser.IsInRole(RoleNames.Admin))
+            throw new BusinessException("Teslimatı sadece şube personeli girebilir.");
+        var actor = await GetActingEmployeeAsync();
+
+        // 2) Kargo TAKİPLİ + şube filtreli (başka şubenin kargosu → 404)
+        var cargo = await ScopedCargos(actor.BranchId, asNoTracking: false)
+                        .FirstOrDefaultAsync(c => c.Id == dto.CargoId)
+                    ?? throw new NotFoundException("Kargo bulunamadı.");
+
+        // 3) Eski ekran
+        if (cargo.Status != dto.ExpectedStatus)
+            throw new BusinessException("Kargonun durumu siz bu ekrandayken değişmiş. Sayfayı yenileyip tekrar deneyin.");
+
+        // 4) Durum makinesi: sadece dağıtımdaki kargo teslim edilir (isSameCity bu geçişi etkilemez)
+        if (!CargoStateMachine.CanTransition(cargo.Status, CargoStatus.Delivered, isSameCity: false))
+            throw new BusinessException($"'{StatusName(cargo.Status)}' durumundaki kargo teslim edilemez.");
+
+        // 5) Konum: kargoyu dağıtıma çıkaran (şu an bulunduğu) şube
+        RequireBranch(actor.BranchId, cargo.CurrentBranchId, "Bu kargo sizin şubenizden dağıtımda değil.");
+
+        // 6) Geçerli kod var mı, kilitli mi? (Kilitliyken doğru kod bile kabul edilmez: yoksa kilit anlamsız olurdu.)
+        if (cargo.DeliveryCodeHash is null)
+            throw new BusinessException("Bu kargo için geçerli bir teslim kodu yok. \"Yeni kod gönder\" ile alıcıya yeni kod gönderin.");
+        if (DeliveryCode.IsLocked(cargo.DeliveryCodeFailedAttempts))
+            throw new BusinessException($"Teslim kodu {DeliveryCode.MaxFailedAttempts} kez yanlış girildiği için kilitlendi. Alıcıya yeni kod gönderin.");
+
+        // 7) DOĞRULAMA (HMAC + sabit süreli karşılaştırma)
+        if (!_deliveryCodeHasher.Verify(dto.DeliveryCode, cargo.DeliveryCodeHash))
+            await RejectDeliveryCodeAsync(cargo);   // sayacı DB'ye yazar ve BusinessException fırlatır
+
+        // 8) TESLİM: Delivery kaydı + durum + konum + kod imhası + hareket + audit → TEK SaveChanges
+        var fromStatus = cargo.Status;
+        var fromBranchId = cargo.CurrentBranchId;
+
+        await _deliveryRepository.AddAsync(new Delivery
+        {
+            CargoId = cargo.Id,
+            DeliveredDate = Now(),
+            ReceivedByName = dto.ReceivedByName,
+            ReceiverRelation = dto.ReceiverRelation,
+            Note = dto.Note,
+            EmployeeId = actor.EmployeeId
+        });
+
+        cargo.Status = CargoStatus.Delivered;
+        cargo.CurrentBranchId = null;            // kargo artık alıcıda, hiçbir şubede değil
+        cargo.CurrentTransferCenterId = null;
+        cargo.DeliveryCodeHash = null;           // TEK KULLANIMLIK: kullanılan kod hemen geçersiz
+        cargo.DeliveryCodeFailedAttempts = 0;
+
+        // Hareket açıklamasında teslim alanın ADI YOK: hareketler herkese açık takipte de görünecek (Faz 11).
+        // Ad, yakınlık ve not sadece Delivery tablosunda.
+        await _movementRepository.AddAsync(new CargoMovement
+        {
+            CargoId = cargo.Id,
+            FromStatus = fromStatus,
+            ToStatus = CargoStatus.Delivered,
+            MovementDate = Now(),
+            BranchId = fromBranchId,
+            EmployeeId = actor.EmployeeId,
+            Description = "Kargo alıcıya teslim edildi (teslim kodu doğrulandı)."
+        });
+
+        await _auditLog.AddAsync(AuditActionType.StatusChange, nameof(Cargo), cargo.Id,
+            oldValues: new { Status = fromStatus, CurrentBranchId = fromBranchId },
+            newValues: new { cargo.Status, cargo.CurrentBranchId },
+            description: $"Durum: {StatusName(fromStatus)} → {StatusName(CargoStatus.Delivered)} (teslim kodu doğrulandı)");
+
+        await SaveOrConcurrencyErrorAsync();
+    }
+
+    // YANLIŞ KOD: sayaç artar ve DB'ye YAZILIR, sonra hata fırlatılır.
+    // Dikkat: "hata var, hiçbir şey kaydetme" refleksi burada YANLIŞ olurdu. Sayaç kaydedilmezse
+    // her deneme "ilk deneme" sayılır, 5 hak sınırı sessizce delinir (sessiz felaket).
+    private async Task RejectDeliveryCodeAsync(Cargo cargo)
+    {
+        var before = cargo.DeliveryCodeFailedAttempts;
+        cargo.DeliveryCodeFailedAttempts++;
+        var locked = DeliveryCode.IsLocked(cargo.DeliveryCodeFailedAttempts);
+
+        // Güvenlik olayı → audit. Girilen kod YAZILMAZ (yanlış kod bile doğruya yakın olabilir).
+        await _auditLog.AddAsync(AuditActionType.Update, nameof(Cargo), cargo.Id,
+            oldValues: new { DeliveryCodeFailedAttempts = before },
+            newValues: new { cargo.DeliveryCodeFailedAttempts },
+            description: locked
+                ? "Teslim kodu yanlış girildi; kod kilitlendi."
+                : $"Teslim kodu yanlış girildi ({cargo.DeliveryCodeFailedAttempts}/{DeliveryCode.MaxFailedAttempts}).");
+
+        // Aynı anda gelen başka bir deneme sayacı değiştirdiyse token yakalar → bu deneme de reddedilir.
+        await SaveOrConcurrencyErrorAsync();
+
+        throw new BusinessException(locked
+            ? $"Teslim kodu hatalı. {DeliveryCode.MaxFailedAttempts} hatalı deneme yapıldığı için kod kilitlendi; alıcıya yeni kod gönderin."
+            : $"Teslim kodu hatalı. Kalan deneme hakkı: {DeliveryCode.RemainingAttempts(cargo.DeliveryCodeFailedAttempts)}.");
+    }
+
+    // YENİ KOD GÖNDER: kod kilitlendiğinde, SMS ulaşmadığında ya da kargo kod sisteminden önce dağıtıma çıktığında.
+    // Yeni kod eskisini geçersiz kılar ve sayacı sıfırlar; her yenileme audit'e yazılır (kötüye kullanım izlenebilir).
+    // Yeni kodla kaba kuvvet yine anlamsız: her turda yeni rastgele kod + 5 hak, ve alıcı her seferinde SMS alır.
+    public async Task ResendDeliveryCodeAsync(int cargoId, CargoStatus expectedStatus)
+    {
+        if (_currentUser.IsInRole(RoleNames.Admin))
+            throw new BusinessException("Teslim kodunu sadece şube personeli yenileyebilir.");
+        var actor = await GetActingEmployeeAsync();
+
+        var cargo = await ScopedCargos(actor.BranchId, asNoTracking: false)
+                        .FirstOrDefaultAsync(c => c.Id == cargoId)
+                    ?? throw new NotFoundException("Kargo bulunamadı.");
+
+        if (cargo.Status != expectedStatus)
+            throw new BusinessException("Kargonun durumu siz bu ekrandayken değişmiş. Sayfayı yenileyip tekrar deneyin.");
+        if (cargo.Status != CargoStatus.OutForDelivery)
+            throw new BusinessException("Yeni teslim kodu sadece dağıtımdaki kargo için gönderilebilir.");
+        RequireBranch(actor.BranchId, cargo.CurrentBranchId, "Bu kargo sizin şubenizden dağıtımda değil.");
+
+        var before = cargo.DeliveryCodeFailedAttempts;
+        var issued = await IssueDeliveryCodeAsync(cargo);
+
+        await _auditLog.AddAsync(AuditActionType.Update, nameof(Cargo), cargo.Id,
+            oldValues: new { DeliveryCodeFailedAttempts = before },
+            newValues: new { cargo.DeliveryCodeFailedAttempts },
+            description: "Teslim kodu yenilendi, alıcıya yeni SMS gönderildi.");
+
+        await SaveOrConcurrencyErrorAsync();
+        await SendDeliveryCodeSmsAsync(cargo, issued);   // kayıttan SONRA (bkz. ChangeStatusAsync 11)
+    }
+
+    private async Task SaveOrConcurrencyErrorAsync()
+    {
+        try
+        {
+            await _unitOfWork.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new BusinessException("Kargo bu sırada başka bir kullanıcı tarafından güncellendi. Sayfayı yenileyip tekrar deneyin.");
         }
     }
 

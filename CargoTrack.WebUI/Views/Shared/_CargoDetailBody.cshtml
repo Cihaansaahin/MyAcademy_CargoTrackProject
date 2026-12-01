@@ -44,6 +44,29 @@
     </div>
 </div>
 
+@if (Model.Delivery is { } d)
+{
+    @* Teslim alanın adı sadece burada (personel ekranı). Hareket açıklamasında ve audit'te yok. *@
+    <div class="card border-success mb-4">
+        <div class="card-header fw-semibold text-success">Teslim bilgisi</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Teslim tarihi</dt>
+                <dd class="col-sm-8">@d.DeliveredDate.ToString("dd.MM.yyyy HH:mm", tr)</dd>
+                <dt class="col-sm-4">Teslim alan</dt>
+                <dd class="col-sm-8">@d.ReceivedByName @(d.ReceiverRelation is null ? "" : $"({d.ReceiverRelation})")</dd>
+                <dt class="col-sm-4">Teslim eden</dt>
+                <dd class="col-sm-8">@d.DeliveredBy</dd>
+                @if (!string.IsNullOrEmpty(d.Note))
+                {
+                    <dt class="col-sm-4">Not</dt>
+                    <dd class="col-sm-8">@d.Note</dd>
+                }
+            </dl>
+        </div>
+    </div>
+}
+
 <h5 class="mb-3">Hareket geçmişi</h5>
 @* Dikey zaman çizelgesi: eskiden yeniye. Geçmiş append-only; düzeltmeler ayrı satır olarak, sarı işaretle görünür. *@
 <ul class="cargo-timeline mb-4">

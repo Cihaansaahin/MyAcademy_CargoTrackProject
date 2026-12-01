@@ -161,6 +161,81 @@ public class CargoController : ManagerBaseController
         return RedirectToAction(nameof(Detail), new { id });
     }
 
+    // ================= FAZ 9: DAĞITIM LİSTESİ + TESLİMAT =================
+
+    [HttpGet]
+    public async Task<IActionResult> Distribution()
+        => View(await _cargoService.GetDistributionListAsync());   // sadece şubenin dağıtımdaki kargoları
+
+    [HttpGet]
+    public async Task<IActionResult> Deliver(int id)
+    {
+        var detail = await _cargoService.GetDetailAsync(id);       // başka şubenin kargosu → 404
+        if (!detail.CanDeliver)
+        {
+            TempData[TempDataKeys.Error] = "Bu kargo şu an sizin şubenizden teslim edilemez.";
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        ViewBag.Detail = detail;
+        return View(new CargoDeliverDto { CargoId = id, ExpectedStatus = detail.Summary.Status });
+    }
+
+    // Teslim POST: hata olursa PRG DEĞİL, form geri gösterilir (teslim alan adı/not kaybolmasın).
+    // Kod alanı ise view'da her zaman BOŞ gelir: yanlış girilen kod sayfada geri yazılmaz.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Deliver(int id, CargoDeliverDto dto)
+    {
+        dto.CargoId = id;   // URL'den (overposting)
+
+        if (ModelState.IsValid)
+        {
+            try
+            {
+                await _cargoService.DeliverAsync(dto);
+                TempData[TempDataKeys.Success] = "Kargo teslim edildi.";
+                return RedirectToAction(nameof(Detail), new { id });
+            }
+            catch (BusinessException ex) when (ex is not NotFoundException)
+            {
+                ModelState.AddBusinessError(ex);
+            }
+        }
+
+        // Kalan deneme hakkı / kilit bilgisi güncel olsun diye detay yeniden okunur
+        var detail = await _cargoService.GetDetailAsync(id);
+        if (!detail.CanDeliver)
+        {
+            // Bu arada başkası teslim etti / durum değişti: formu göstermenin anlamı yok
+            TempData[TempDataKeys.Error] = ModelState.ToErrorSummary();
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        ViewBag.Detail = detail;
+        return View(dto);
+    }
+
+    // Yeni teslim kodu (kilit, ulaşmayan SMS, kod sistemi öncesi dağıtıma çıkmış kargo)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendDeliveryCode(int id, CargoStatus expectedStatus, bool returnToDeliver = false)
+    {
+        try
+        {
+            await _cargoService.ResendDeliveryCodeAsync(id, expectedStatus);
+            TempData[TempDataKeys.Success] = "Alıcıya yeni teslim kodu gönderildi. Önceki kod artık geçersiz.";
+        }
+        catch (BusinessException ex) when (ex is not NotFoundException)
+        {
+            TempData[TempDataKeys.Error] = ex.Message;
+        }
+
+        return returnToDeliver
+            ? RedirectToAction(nameof(Deliver), new { id })
+            : RedirectToAction(nameof(Detail), new { id });
+    }
+
     private static string Money(decimal value) => value.ToString("N2", Tr) + " TL";
 
     private async Task FillLookupsAsync()

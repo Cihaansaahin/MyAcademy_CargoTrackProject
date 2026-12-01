@@ -13,6 +13,11 @@ public static class DeliveryCode
     // 6 hane = 1.000.000 ihtimal. 5 yanlışta kilit → tahminle geçme şansı 5 / 1.000.000.
     public const int MaxFailedAttempts = 5;
 
+    // Kilit kuralı tek yerde: hem teslim metodu hem ekran (kalan hak, "kilitli" uyarısı) bunu kullanır.
+    public static bool IsLocked(int failedAttempts) => failedAttempts >= MaxFailedAttempts;
+
+    public static int RemainingAttempts(int failedAttempts) => Math.Max(0, MaxFailedAttempts - failedAttempts);
+
     // NEDEN RandomNumberGenerator? Kod bir tür tek kullanımlık şifre. System.Random tahmin edilebilir;
     // kriptografik kaynak edilemez. 0 dahil: "004512" geçerli (takip no'nun aksine baş sıfır sorun değil,
     // çünkü D6 ile her zaman 6 hane yazılır ve kullanıcı kodu metin olarak okur).

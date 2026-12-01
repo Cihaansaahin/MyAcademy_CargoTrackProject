@@ -1,0 +1,79 @@
+@model CargoDeliverDto
+@{
+    ViewData["Title"] = "Teslimat";
+    var detail = (CargoDetailDto)ViewBag.Detail;
+    var s = detail.Summary;
+    var canSubmit = detail.HasDeliveryCode && !detail.IsDeliveryCodeLocked;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Teslimat</h2>
+    <div>
+        <a asp-action="Detail" asp-route-id="@s.Id" class="btn btn-outline-secondary">Kargo detayı</a>
+        <a asp-action="Distribution" class="btn btn-link">Dağıtım listesi</a>
+    </div>
+</div>
+
+<partial name="_StatusMessage" />
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between">
+                <span class="fw-bold font-monospace">@s.TrackingNumber</span>
+                <span class="badge text-bg-primary">@s.Status.GetDisplayName()</span>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Alıcı</dt>
+                    <dd class="col-sm-8">@s.ReceiverName (@s.ReceiverPhone)</dd>
+                    <dt class="col-sm-4">Adres</dt>
+                    <dd class="col-sm-8">@s.ReceiverAddress</dd>
+                    <dt class="col-sm-4">Ek hizmet</dt>
+                    <dd class="col-sm-8">@s.ExtraServices.GetFlagsDisplayName()</dd>
+                </dl>
+            </div>
+        </div>
+
+        <partial name="_DeliveryCodeCard" model="detail" />
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header fw-semibold">Teslim formu</div>
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                <form asp-action="Deliver" asp-route-id="@s.Id" method="post" autocomplete="off">
+                    <input type="hidden" name="ExpectedStatus" value="@((int)Model.ExpectedStatus)" />
+
+                    <div class="mb-3">
+                        <label asp-for="DeliveryCode" class="form-label"></label>
+                        @* asp-for DEĞİL, value YOK: hatalı girilen kod sayfaya geri yazılmaz (ekranda/HTML'de kalmasın) *@
+                        <input id="DeliveryCode" name="DeliveryCode" class="form-control form-control-lg font-monospace"
+                               inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="______" required
+                               disabled="@(!canSubmit)" />
+                        <span asp-validation-for="DeliveryCode" class="text-danger small"></span>
+                        <div class="form-text">Alıcıdan, SMS ile gelen 6 haneli kodu isteyin.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="ReceivedByName" class="form-label"></label>
+                        <input asp-for="ReceivedByName" class="form-control" maxlength="100" />
+                        <span asp-validation-for="ReceivedByName" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="ReceiverRelation" class="form-label"></label> <small class="text-muted">(isteğe bağlı)</small>
+                        <input asp-for="ReceiverRelation" class="form-control" maxlength="50" placeholder="Kendisi, eşi, komşu, kapıcı..." />
+                        <span asp-validation-for="ReceiverRelation" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Note" class="form-label"></label> <small class="text-muted">(isteğe bağlı)</small>
+                        <textarea asp-for="Note" class="form-control" rows="2" maxlength="500"></textarea>
+                        <span asp-validation-for="Note" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-success" disabled="@(!canSubmit)">Teslimi onayla</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

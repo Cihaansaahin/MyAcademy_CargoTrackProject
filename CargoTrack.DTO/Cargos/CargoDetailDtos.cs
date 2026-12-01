@@ -25,6 +25,19 @@ public class CargoDetailDto
 
     // Düzeltme hareketi: sadece şube personeli (Admin'in personel kaydı yok)
     public bool CanAddCorrection { get; init; }
+
+    // ---- Faz 9: teslimat ----
+    // Teslim formu: sadece şube personeli, kargo dağıtımdayken ve şu an onun şubesindeyken
+    public bool CanDeliver { get; init; }
+
+    // Kodun KENDİSİ hiçbir DTO'da yok; ekran sadece "kod var mı, kaç yanlış deneme yapıldı" bilir.
+    public bool HasDeliveryCode { get; init; }
+    public int DeliveryCodeFailedAttempts { get; init; }
+    public int DeliveryCodeMaxAttempts { get; init; }
+    public bool IsDeliveryCodeLocked => DeliveryCodeFailedAttempts >= DeliveryCodeMaxAttempts;
+
+    // Teslim edilmişse: kime, ne zaman, kim teslim etti
+    public CargoDeliveryInfoDto? Delivery { get; init; }
 }
 
 public class CargoMovementDto

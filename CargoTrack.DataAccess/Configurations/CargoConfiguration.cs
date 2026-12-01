@@ -35,6 +35,11 @@ namespace CargoTrack.DataAccess.Configurations
             // İki görevli aynı anda aynı kargoyu ilerletirse ikincisinin UPDATE'i 0 satır etkiler
             // → DbUpdateConcurrencyException (CargoService yakalar). Kolon değişmez, sadece EF davranışı.
             builder.Property(x => x.Status).IsConcurrencyToken();
+
+            // Faz 9 — DENEME SAYACI da token: yanlış kod denemeleri aynı anda (paralel istek) gelirse
+            // hepsi "0 deneme" okuyup 1 yazardı → 5 hak sınırı script'le delinirdi (lost update).
+            // Token ile UPDATE "WHERE DeliveryCodeFailedAttempts = @okunan" olur, aynı anda gelenlerden sadece biri yazar.
+            builder.Property(x => x.DeliveryCodeFailedAttempts).IsConcurrencyToken();
         }
     }
 }

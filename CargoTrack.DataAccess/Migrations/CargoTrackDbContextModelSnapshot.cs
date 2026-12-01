@@ -329,6 +329,7 @@ namespace CargoTrack.DataAccess.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("DeliveryCodeFailedAttempts")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("DeliveryCodeHash")

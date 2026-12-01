@@ -1,5 +1,6 @@
 using CargoTrack.DTO.Cargos;
 using CargoTrack.DTO.Common;
+using CargoTrack.Entity.Enums;
 
 namespace CargoTrack.Business.Services.Abstract;
 
@@ -27,4 +28,15 @@ public interface ICargoService
     // Genel hareket girişi: geçiş tablosu + şube yetkisi + konum + CargoMovement, tek SaveChanges.
     // Özel kapılar (teslim, başarısız deneme, iade) buradan YAPILAMAZ → Faz 9/10'daki kendi metotları.
     Task ChangeStatusAsync(CargoStatusChangeDto dto);
+
+    // ---- Faz 9: teslimat ----
+
+    // Şubenin dağıtımdaki kargoları (sadece şube personeli).
+    Task<IReadOnlyList<DistributionListItemDto>> GetDistributionListAsync();
+
+    // TESLİMİN TEK KAPISI: teslim kodu doğrulanır (5 hatada kilit), Delivery + hareket + audit tek SaveChanges.
+    Task DeliverAsync(CargoDeliverDto dto);
+
+    // Yeni teslim kodu üretip alıcıya SMS gönderir (eski kod geçersiz, deneme sayacı sıfır).
+    Task ResendDeliveryCodeAsync(int cargoId, CargoStatus expectedStatus);
 }

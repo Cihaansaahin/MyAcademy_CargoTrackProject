@@ -19,12 +19,17 @@
         <partial name="_CargoDetailBody" model="Model" />
     </div>
     <div class="col-lg-5">
+        @if (Model.CanDeliver)
+        {
+            <partial name="_DeliveryCodeCard" model="Model" />
+        }
+
         <div class="card mb-3">
             <div class="card-header fw-semibold">Yeni hareket</div>
             <div class="card-body">
                 @if (Model.NextStatuses.Count == 0)
                 {
-                    <p class="text-muted mb-0">Bu durumdan genel hareket ekranıyla ilerlenemez (son durum ya da teslimat/iade ekranı gerekir).</p>
+                    <p class="text-muted mb-0">Bu kargo için şubenizin girebileceği genel bir hareket yok (kargo başka bir yerde, son durumda ya da teslimat/iade ekranı gerekiyor).</p>
                 }
                 else
                 {

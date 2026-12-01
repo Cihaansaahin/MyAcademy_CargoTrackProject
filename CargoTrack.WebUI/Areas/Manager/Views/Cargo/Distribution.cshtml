@@ -1,0 +1,85 @@
+@model IReadOnlyList<DistributionListItemDto>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Dağıtım Listesi";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Dağıtım Listesi</h2>
+    <span class="text-muted">@Model.Count kargo dağıtımda</span>
+</div>
+<p class="text-muted small">Şubenizden dağıtıma çıkmış, teslim bekleyen kargolar. Teslim için alıcıdan SMS ile gelen teslim kodu istenir.</p>
+
+<partial name="_StatusMessage" />
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">Şu an dağıtımda kargo yok.</div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Takip no</th>
+                        <th>Alıcı</th>
+                        <th>Adres</th>
+                        <th>Dağıtıma çıkış</th>
+                        <th>Tahmini teslim</th>
+                        <th>Kod</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        var locked = c.DeliveryCodeFailedAttempts >= CargoTrack.Business.Deliveries.DeliveryCode.MaxFailedAttempts;
+                        <tr>
+                            <td>
+                                <a asp-action="Detail" asp-route-id="@c.Id" class="font-monospace">@c.TrackingNumber</a>
+                                @if (c.DeliveryType == DeliveryType.Express)
+                                {
+                                    <span class="badge text-bg-info ms-1">Ekspres</span>
+                                }
+                            </td>
+                            <td>@c.ReceiverName<br /><small class="text-muted">@c.ReceiverPhone</small></td>
+                            <td class="small">@c.ReceiverAddress</td>
+                            <td class="small">@(c.DispatchedAt?.ToString("dd.MM HH:mm", tr) ?? "-")</td>
+                            <td class="small">
+                                @c.EstimatedDeliveryDate.ToString("dd.MM.yyyy", tr)
+                                @if (c.IsDelayed)
+                                {
+                                    <span class="badge text-bg-danger">Gecikmiş</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!c.HasDeliveryCode)
+                                {
+                                    <span class="badge text-bg-warning">Kod yok</span>
+                                }
+                                else if (locked)
+                                {
+                                    <span class="badge text-bg-danger">Kilitli</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-success">Gönderildi</span>
+                                    @if (c.DeliveryCodeFailedAttempts > 0)
+                                    {
+                                        <small class="text-muted">(@c.DeliveryCodeFailedAttempts hata)</small>
+                                    }
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Deliver" asp-route-id="@c.Id" class="btn btn-sm btn-success">Teslim et</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
