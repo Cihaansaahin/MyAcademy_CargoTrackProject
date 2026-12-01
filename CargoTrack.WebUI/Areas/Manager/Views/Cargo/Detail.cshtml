@@ -24,6 +24,31 @@
             <partial name="_DeliveryCodeCard" model="Model" />
         }
 
+        @if (s.Status == CargoStatus.ReturnInProcess)
+        {
+            @* Faz 10.2: iade. Göndericiye teslimi sadece çıkış şubesi girer. *@
+            <div class="card border-warning mb-3">
+                <div class="card-header fw-semibold">İade</div>
+                <div class="card-body">
+                    @if (Model.CanCompleteReturn)
+                    {
+                        <p class="small">Kargo @Model.MaxDeliveryAttempts kez teslim edilemediği için iade sürecinde. Gönderici kargoyu teslim aldığında kaydedin.</p>
+                        <form asp-action="CompleteReturn" asp-route-id="@s.Id" method="post">
+                            <input type="hidden" name="expectedStatus" value="@((int)s.Status)" />
+                            <button type="submit" class="btn btn-warning"
+                                    onclick="return confirm('Kargo göndericiye iade edildi olarak kaydedilecek. Bu son durumdur. Devam edilsin mi?');">
+                                Göndericiye iade edildi
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="small text-muted mb-0">Kargo iade sürecinde. Göndericiye teslimi çıkış şubesi (@s.OriginBranch) kaydeder.</p>
+                    }
+                </div>
+            </div>
+        }
+
         <div class="card mb-3">
             <div class="card-header fw-semibold">Yeni hareket</div>
             <div class="card-body">

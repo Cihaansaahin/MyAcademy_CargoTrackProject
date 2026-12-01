@@ -42,6 +42,13 @@
             <div class="card-body">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
 
+                @if (attemptNumber >= detail.MaxDeliveryAttempts)
+                {
+                    <div class="alert alert-warning py-2 small">
+                        <strong>Son deneme.</strong> Kaydederseniz deneme hakkı dolar ve kargo otomatik olarak iade sürecine girer.
+                    </div>
+                }
+
                 <form asp-action="ReportFailure" asp-route-id="@s.Id" method="post">
                     <input type="hidden" name="ExpectedStatus" value="@((int)Model.ExpectedStatus)" />
 

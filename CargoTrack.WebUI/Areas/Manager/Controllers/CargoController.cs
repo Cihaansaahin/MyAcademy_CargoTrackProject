@@ -263,8 +263,10 @@ public class CargoController : ManagerBaseController
         {
             try
             {
-                await _cargoService.ReportDeliveryFailureAsync(dto);
-                TempData[TempDataKeys.Success] = "Teslim edilemedi olarak kaydedildi. Kargo şubede, yeniden dağıtım bekliyor.";
+                var returnStarted = await _cargoService.ReportDeliveryFailureAsync(dto);
+                TempData[TempDataKeys.Success] = returnStarted
+                    ? "Teslim edilemedi olarak kaydedildi. Deneme hakkı doldu: iade süreci otomatik başladı, göndericiye SMS gönderildi."
+                    : "Teslim edilemedi olarak kaydedildi. Kargo şubede, yeniden dağıtım bekliyor.";
                 return RedirectToAction(nameof(Detail), new { id });
             }
             catch (BusinessException ex) when (ex is not NotFoundException)
@@ -282,6 +284,24 @@ public class CargoController : ManagerBaseController
 
         ViewBag.Detail = detail;
         return View(dto);
+    }
+
+    // Faz 10.2: iade edilen kargo göndericiye teslim edildi (PRG, detaya döner)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CompleteReturn(int id, CargoStatus expectedStatus)
+    {
+        try
+        {
+            await _cargoService.CompleteReturnAsync(id, expectedStatus);
+            TempData[TempDataKeys.Success] = "Kargo göndericiye iade edildi.";
+        }
+        catch (BusinessException ex) when (ex is not NotFoundException)
+        {
+            TempData[TempDataKeys.Error] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Detail), new { id });
     }
 
     private static string Money(decimal value) => value.ToString("N2", Tr) + " TL";

@@ -322,6 +322,7 @@ public class CargoService : ICargoService
             {
                 c.CurrentTransferCenterId,
                 c.CurrentBranchId,
+                c.OriginBranchId,
                 c.DestinationBranchId,
                 DestinationTransferCenterId = (int?)c.DestinationBranch.TransferCenterId,
                 HasDeliveryCode = c.DeliveryCodeHash != null,   // sadece "var mı" — hash'in kendisi ekrana gelmez
@@ -354,6 +355,19 @@ public class CargoService : ICargoService
             })
             .ToListAsync();
 
+        // 3b) Faz 10: başarısız teslim denemeleri (eskiden yeniye). Açıklama serbest metin → sadece personel ekranında.
+        var attempts = await _deliveryExceptionRepository.GetQueryable()
+            .Where(x => x.CargoId == id)
+            .OrderBy(x => x.AttemptDate).ThenBy(x => x.Id)
+            .Select(x => new DeliveryAttemptDto
+            {
+                AttemptDate = x.AttemptDate,
+                Reason = x.Reason,
+                Description = x.Description,
+                ReportedBy = x.Employee.FirstName + " " + x.Employee.LastName
+            })
+            .ToListAsync();
+
         var isAdmin = _currentUser.IsInRole(RoleNames.Admin);
 
         // 4) Genel formun seçenekleri: durum makinesinden (özel kapılar hariç).
@@ -364,6 +378,8 @@ public class CargoService : ICargoService
             .Where(s => !(summary.Status == CargoStatus.AtTransferCenter && s == CargoStatus.AtTransferCenter))
             .Where(s => CanOfferTransition(summary.Status, s, branchId, state.CurrentBranchId,
                                            state.DestinationBranchId, state.CurrentTransferCenterId, state.DestinationTransferCenterId))
+            // Faz 10.2: deneme hakkı bitmişse "yeniden dağıtım" seçeneği gösterilmez (asıl kilit ChangeStatusAsync 5b)
+            .Where(s => !(s == CargoStatus.OutForDelivery && DeliveryAttempts.IsExhausted(attempts.Count)))
             .ToList();
 
         // 5) Teslim bilgisi (sadece teslim edilmiş kargoda). Teslim alanın adı burada, harekette/audit'te değil.
@@ -379,19 +395,6 @@ public class CargoService : ICargoService
                     DeliveredBy = d.Employee.FirstName + " " + d.Employee.LastName
                 })
                 .FirstOrDefaultAsync();
-
-        // 6) Faz 10: başarısız teslim denemeleri (eskiden yeniye). Açıklama serbest metin → sadece personel ekranında.
-        var attempts = await _deliveryExceptionRepository.GetQueryable()
-            .Where(x => x.CargoId == id)
-            .OrderBy(x => x.AttemptDate).ThenBy(x => x.Id)
-            .Select(x => new DeliveryAttemptDto
-            {
-                AttemptDate = x.AttemptDate,
-                Reason = x.Reason,
-                Description = x.Description,
-                ReportedBy = x.Employee.FirstName + " " + x.Employee.LastName
-            })
-            .ToListAsync();
 
         return new CargoDetailDto
         {
@@ -411,7 +414,8 @@ public class CargoService : ICargoService
             DeliveryCodeMaxAttempts = DeliveryCode.MaxFailedAttempts,
             Delivery = delivery,
             DeliveryAttempts = attempts,
-            MaxDeliveryAttempts = DeliveryAttempts.MaxFailedAttempts
+            MaxDeliveryAttempts = DeliveryAttempts.MaxFailedAttempts,
+            CanCompleteReturn = CanCompleteReturn(summary.Status, branchId, state.OriginBranchId)
         };
     }
 
@@ -546,6 +550,12 @@ public class CargoService : ICargoService
                 : "";
             throw new BusinessException($"'{StatusName(fromStatus)}' durumundaki kargo '{StatusName(dto.NewStatus)}' durumuna geçirilemez.{reason}");
         }
+
+        // 5b) FAZ 10.2: deneme hakkı bitmiş kargo yeniden dağıtıma ÇIKAMAZ. Normalde bu duruma hiç düşülmez
+        //     (3. denemede iade otomatik başlar); bu satır ikinci kilit (eski veri, elle DB değişikliği).
+        if (fromStatus == CargoStatus.DeliveryFailed && dto.NewStatus == CargoStatus.OutForDelivery
+            && DeliveryAttempts.IsExhausted(await _deliveryExceptionRepository.GetQueryable().CountAsync(x => x.CargoId == cargo.Id)))
+            throw new BusinessException($"Bu kargo {DeliveryAttempts.MaxFailedAttempts} kez teslim edilemedi; yeniden dağıtıma çıkamaz, iade edilmelidir.");
 
         // 6) YETKİ + YENİ KONUM: geçişe göre "kim yapabilir" ve "kargo nereye gidiyor".
         var target = await ResolveTransitionAsync(cargo, dto, actorBranchId);
@@ -825,7 +835,8 @@ public class CargoService : ICargoService
     // Neden ayrı kapı? Genel hareket formunda açıklama isteğe bağlı: "Teslim edilemedi" nedensiz girilebilirdi.
     // Nedeni olmayan başarısız deneme bir BEYANDIR ("gittim, yoktu"); neden + kayıt + personel → izlenebilir olay.
     // Sıra Deliver ile aynı kalıp: ucuz kontroller → kim → kargo (şube filtreli) → eski ekran → durum → konum → YAZ.
-    public async Task ReportDeliveryFailureAsync(CargoDeliveryFailDto dto)
+    // Dönüş: true = bu deneme iadeyi başlattı (ekran mesajı için).
+    public async Task<bool> ReportDeliveryFailureAsync(CargoDeliveryFailDto dto)
     {
         dto.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
         await _deliveryFailValidator.ValidateOrThrowAsync(dto);
@@ -900,8 +911,126 @@ public class CargoService : ICargoService
             description: $"Durum: {StatusName(fromStatus)} → {StatusName(CargoStatus.DeliveryFailed)} " +
                          $"({reasonName}, deneme {attemptNumber}/{DeliveryAttempts.MaxFailedAttempts})");
 
-        // 11) TEK SaveChanges: olay + durum + kod imhası + hareket + audit ya hep ya hiç.
+        // 11) FAZ 10.2 — OTOMATİK İADE (Cihan'ın kararı): sınıra ulaşan deneme AYNI işlemde iadeyi başlatır.
+        //     Neden otomatik? Case: "deneme sayısı sonunda iade akışı BAŞLATILIR". Şube onayına bıraksaydık
+        //     kural birinin hatırlamasına bağlı olurdu; unutulan kargo rafta "Teslim edilemedi"de haftalarca beklerdi.
+        //     İki hareket yazılır (DeliveryFailed, sonra ReturnInProcess): geçmiş "ne oldu, sonra ne oldu" diye okunur.
+        string? senderPhone = null;
+        var startsReturn = DeliveryAttempts.IsExhausted(attemptNumber);
+        if (startsReturn)
+        {
+            // Tablo bu geçişe izin vermiyorsa (biri tabloyu değiştirdi) sessizce geçme, patla.
+            if (!CargoStateMachine.CanTransition(CargoStatus.DeliveryFailed, CargoStatus.ReturnInProcess, isSameCity: false))
+                throw new InvalidOperationException("Durum makinesi DeliveryFailed → ReturnInProcess geçişine izin vermiyor.");
+
+            cargo.Status = CargoStatus.ReturnInProcess;   // konum aynı: kargo hâlâ bu şubede, çıkış şubesine gönderilecek
+
+            await _movementRepository.AddAsync(new CargoMovement
+            {
+                CargoId = cargo.Id,
+                FromStatus = CargoStatus.DeliveryFailed,
+                ToStatus = CargoStatus.ReturnInProcess,
+                MovementDate = now,                       // aynı an; sıra Id ile korunur (ThenBy(m => m.Id))
+                BranchId = cargo.CurrentBranchId,
+                EmployeeId = actor.EmployeeId,            // işlemi tetikleyen personel
+                Description = $"{DeliveryAttempts.MaxFailedAttempts} başarısız teslim denemesi: iade süreci otomatik başladı."
+            });
+
+            await _auditLog.AddAsync(AuditActionType.StatusChange, nameof(Cargo), cargo.Id,
+                oldValues: new { Status = CargoStatus.DeliveryFailed },
+                newValues: new { cargo.Status },
+                description: $"Durum: {StatusName(CargoStatus.DeliveryFailed)} → {StatusName(CargoStatus.ReturnInProcess)} " +
+                             $"(otomatik, {attemptNumber}/{DeliveryAttempts.MaxFailedAttempts} deneme)");
+
+            // Göndericiye bilgi SMS'i: telefon kayıttan ÖNCE okunur, SMS kayıttan SONRA gider (Faz 9 kalıbı).
+            senderPhone = await _customerRepository.GetQueryable()
+                .Where(c => c.Id == cargo.SenderCustomerId)
+                .Select(c => c.Phone)
+                .FirstOrDefaultAsync();
+        }
+
+        // 12) TEK SaveChanges: olay + durum + kod imhası + hareket(ler) + audit(ler) ya hep ya hiç.
         await SaveOrConcurrencyErrorAsync();
+
+        if (startsReturn)
+            await SendSmsSafelyAsync(cargo, senderPhone,
+                $"CargoTrack: {cargo.TrackingNumber} numaralı kargonuz {DeliveryAttempts.MaxFailedAttempts} denemede alıcıya " +
+                "teslim edilemediği için size iade ediliyor. Kargo çıkış şubesine ulaştığında teslim alabilirsiniz.");
+
+        return startsReturn;
+    }
+
+    // ================= FAZ 10.2: İADENİN TESLİMİ =================
+
+    // "GÖNDERİCİYE İADE EDİLDİ"NİN TEK KAPISI. Kargo çıkış şubesine döndü, gönderici gelip teslim aldı.
+    // Kim? Sadece çıkış şubesinin personeli (göndericiyle yüz yüze olan şube). Admin değil: kayıtta personel olmalı.
+    // Basitleştirme (bilinen sınır): iade yolculuğu (varış şubesi → TM → çıkış şubesi) ara hareketlerle izlenmiyor.
+    public async Task CompleteReturnAsync(int cargoId, CargoStatus expectedStatus)
+    {
+        if (_currentUser.IsInRole(RoleNames.Admin))
+            throw new BusinessException("İade teslimini sadece şube personeli girebilir.");
+        var actor = await GetActingEmployeeAsync();
+
+        var cargo = await ScopedCargos(actor.BranchId, asNoTracking: false)
+                        .FirstOrDefaultAsync(c => c.Id == cargoId)
+                    ?? throw new NotFoundException("Kargo bulunamadı.");
+
+        if (cargo.Status != expectedStatus)
+            throw new BusinessException("Kargonun durumu siz bu ekrandayken değişmiş. Sayfayı yenileyip tekrar deneyin.");
+
+        if (!CargoStateMachine.CanTransition(cargo.Status, CargoStatus.ReturnedToSender, isSameCity: false))
+            throw new BusinessException($"'{StatusName(cargo.Status)}' durumundaki kargo göndericiye iade edilemez.");
+
+        if (!CanCompleteReturn(cargo.Status, actor.BranchId, cargo.OriginBranchId))
+            throw new BusinessException("İadeyi sadece kargonun çıkış şubesi göndericiye teslim edebilir.");
+
+        var fromStatus = cargo.Status;
+        var fromBranchId = cargo.CurrentBranchId;
+
+        cargo.Status = CargoStatus.ReturnedToSender;   // son durum
+        cargo.CurrentBranchId = null;                  // kargo artık göndericide
+        cargo.CurrentTransferCenterId = null;
+
+        await _movementRepository.AddAsync(new CargoMovement
+        {
+            CargoId = cargo.Id,
+            FromStatus = fromStatus,
+            ToStatus = CargoStatus.ReturnedToSender,
+            MovementDate = Now(),
+            BranchId = cargo.OriginBranchId,
+            EmployeeId = actor.EmployeeId,
+            Description = "Kargo göndericiye iade edildi."
+        });
+
+        await _auditLog.AddAsync(AuditActionType.StatusChange, nameof(Cargo), cargo.Id,
+            oldValues: new { Status = fromStatus, CurrentBranchId = fromBranchId },
+            newValues: new { cargo.Status, cargo.CurrentBranchId },
+            description: $"Durum: {StatusName(fromStatus)} → {StatusName(CargoStatus.ReturnedToSender)}");
+
+        await SaveOrConcurrencyErrorAsync();
+    }
+
+    // İadeyi kim tamamlayabilir? SAF → birim testli. actorBranchId null = Admin → hayır.
+    public static bool CanCompleteReturn(CargoStatus status, int? actorBranchId, int originBranchId)
+        => status == CargoStatus.ReturnInProcess && actorBranchId.HasValue && actorBranchId == originBranchId;
+
+    // Bilgilendirme SMS'i: gitmezse işlem geri alınmaz (kayıt doğru), hata log'lanır.
+    private async Task SendSmsSafelyAsync(Cargo cargo, string? phone, string message)
+    {
+        if (string.IsNullOrWhiteSpace(phone))
+        {
+            _logger.LogError("Bilgi SMS'i gönderilemedi: telefon yok. Kargo {CargoId}", cargo.Id);
+            return;
+        }
+
+        try
+        {
+            await _smsSender.SendAsync(phone, message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Bilgi SMS'i gönderilemedi. Kargo {CargoId}", cargo.Id);
+        }
     }
 
     private static string ReasonName(DeliveryFailureReason reason)

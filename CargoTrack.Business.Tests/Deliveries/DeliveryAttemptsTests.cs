@@ -1,4 +1,5 @@
 using CargoTrack.Business.Deliveries;
+using CargoTrack.Business.Services.Concrete;
 using CargoTrack.Business.StateMachine;
 using CargoTrack.Business.Validators.Cargos;
 using CargoTrack.DTO.Cargos;
@@ -35,6 +36,26 @@ public class DeliveryAttemptsTests
         Assert.False(CargoStateMachine.CanTransition(CargoStatus.Delivered, CargoStatus.DeliveryFailed, false));
         Assert.True(CargoStateMachine.RequiresSpecialGate(CargoStatus.DeliveryFailed));
     }
+
+    [Fact]
+    public void IadeYolu_DurumMakinesinde_VeOzelKapi()
+    {
+        Assert.True(CargoStateMachine.CanTransition(CargoStatus.DeliveryFailed, CargoStatus.ReturnInProcess, false));
+        Assert.True(CargoStateMachine.CanTransition(CargoStatus.ReturnInProcess, CargoStatus.ReturnedToSender, false));
+        Assert.False(CargoStateMachine.CanTransition(CargoStatus.ReturnInProcess, CargoStatus.OutForDelivery, false));
+        Assert.True(CargoStateMachine.RequiresSpecialGate(CargoStatus.ReturnInProcess));
+        Assert.True(CargoStateMachine.RequiresSpecialGate(CargoStatus.ReturnedToSender));
+        Assert.True(CargoStateMachine.IsTerminal(CargoStatus.ReturnedToSender));
+    }
+
+    // Şubeler: 1 = çıkış, 2 = varış
+    [Theory]
+    [InlineData(CargoStatus.ReturnInProcess, 1, true)]    // çıkış şubesi personeli
+    [InlineData(CargoStatus.ReturnInProcess, 2, false)]   // varış şubesi iadeyi tamamlayamaz
+    [InlineData(CargoStatus.ReturnInProcess, null, false)] // Admin (personel kaydı yok)
+    [InlineData(CargoStatus.DeliveryFailed, 1, false)]    // henüz iade sürecinde değil
+    public void IadeyiTamamlama_SadeceCikisSubesi(CargoStatus status, int? actorBranchId, bool expected)
+        => Assert.Equal(expected, CargoService.CanCompleteReturn(status, actorBranchId, originBranchId: 1));
 
     private static readonly CargoDeliveryFailDtoValidator Validator = new();
 

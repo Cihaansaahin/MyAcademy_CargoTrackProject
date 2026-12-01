@@ -46,6 +46,9 @@ public class CargoDetailDto
     // Eskiden yeniye. Deneme sayısı = bu listenin uzunluğu (ayrı bir sayaç kolonu yok, tek doğru kaynak).
     public IReadOnlyList<DeliveryAttemptDto> DeliveryAttempts { get; init; } = [];
     public int MaxDeliveryAttempts { get; init; }
+
+    // Faz 10.2: iade sürecindeki kargoyu göndericiye teslim etme (sadece çıkış şubesi personeli)
+    public bool CanCompleteReturn { get; init; }
 }
 
 public class CargoMovementDto

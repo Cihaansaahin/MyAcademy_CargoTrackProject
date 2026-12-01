@@ -43,5 +43,10 @@ public interface ICargoService
     // ---- Faz 10: sorunlu kargo ----
 
     // "TESLİM EDİLEMEDİ"NİN TEK KAPISI: neden zorunlu, DeliveryException + kod imhası + hareket + audit tek SaveChanges.
-    Task ReportDeliveryFailureAsync(CargoDeliveryFailDto dto);
+    // 3. başarısız denemede iade OTOMATİK başlar (aynı işlemde ReturnInProcess + göndericiye SMS).
+    // Dönüş: true = bu deneme iadeyi başlattı.
+    Task<bool> ReportDeliveryFailureAsync(CargoDeliveryFailDto dto);
+
+    // "GÖNDERİCİYE İADE EDİLDİ"NİN TEK KAPISI: sadece çıkış şubesinin personeli.
+    Task CompleteReturnAsync(int cargoId, CargoStatus expectedStatus);
 }
