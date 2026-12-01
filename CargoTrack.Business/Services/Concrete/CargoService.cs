@@ -1010,6 +1010,41 @@ public class CargoService : ICargoService
         await SaveOrConcurrencyErrorAsync();
     }
 
+    // ================= FAZ 10.3: SORUNLU KARGOLAR =================
+
+    // Teslim edilemedi + iade sürecindeki kargolar. Şube filtresi her zamanki tek yardımcıdan (ScopedCargos):
+    // varış şubesi yeniden dağıtacağı kargoları, çıkış şubesi kendisine dönecek iadeleri görür.
+    // Sayfalama yok: sorunlu kargo sayısı küçük ve bu liste "bugün ne yapmalıyım" listesidir.
+    public async Task<IReadOnlyList<ProblemCargoListItemDto>> GetProblemCargosAsync()
+    {
+        var branchId = GetBranchScope();
+
+        return await ScopedCargos(branchId)
+            .Where(c => c.Status == CargoStatus.DeliveryFailed || c.Status == CargoStatus.ReturnInProcess)
+            .OrderBy(c => c.Status)   // önce teslim edilemedi (hâlâ kurtarılabilir), sonra iade
+            .ThenByDescending(c => c.DeliveryExceptions.Max(x => (DateTime?)x.AttemptDate))
+            .Select(c => new ProblemCargoListItemDto
+            {
+                Id = c.Id,
+                TrackingNumber = c.TrackingNumber,
+                Status = c.Status,
+                OriginBranchCode = c.OriginBranch.Code,
+                DestinationBranchCode = c.DestinationBranch.Code,
+                CurrentLocation = c.CurrentBranch != null ? c.CurrentBranch.Code
+                                : c.CurrentTransferCenter != null ? c.CurrentTransferCenter.Code
+                                : null,
+                FailedAttempts = c.DeliveryExceptions.Count(),
+                LastFailureReason = c.DeliveryExceptions
+                    .OrderByDescending(x => x.AttemptDate).ThenByDescending(x => x.Id)
+                    .Select(x => (DeliveryFailureReason?)x.Reason)
+                    .FirstOrDefault(),
+                LastFailureDate = c.DeliveryExceptions.Max(x => (DateTime?)x.AttemptDate),
+                CanRedispatch = branchId != null && c.Status == CargoStatus.DeliveryFailed && c.CurrentBranchId == branchId,
+                CanCompleteReturn = branchId != null && c.Status == CargoStatus.ReturnInProcess && c.OriginBranchId == branchId
+            })
+            .ToListAsync();
+    }
+
     // İadeyi kim tamamlayabilir? SAF → birim testli. actorBranchId null = Admin → hayır.
     public static bool CanCompleteReturn(CargoStatus status, int? actorBranchId, int originBranchId)
         => status == CargoStatus.ReturnInProcess && actorBranchId.HasValue && actorBranchId == originBranchId;

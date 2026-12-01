@@ -49,4 +49,7 @@ public interface ICargoService
 
     // "GÖNDERİCİYE İADE EDİLDİ"NİN TEK KAPISI: sadece çıkış şubesinin personeli.
     Task CompleteReturnAsync(int cargoId, CargoStatus expectedStatus);
+
+    // Sorunlu kargolar: teslim edilemedi + iade sürecinde. Manager: şubesini ilgilendirenler; Admin: hepsi.
+    Task<IReadOnlyList<ProblemCargoListItemDto>> GetProblemCargosAsync();
 }

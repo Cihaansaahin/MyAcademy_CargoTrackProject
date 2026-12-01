@@ -35,3 +35,23 @@ public class CargoListDto
     // Saklasaydık her gece bütün kargoları güncelleyen bir iş gerekirdi.
     public bool IsDelayed { get; init; }
 }
+
+// Faz 10.3: SORUNLU KARGOLAR satırı (teslim edilemedi + iade sürecinde). Liste kuralı aynı: KİŞİSEL VERİ YOK.
+public class ProblemCargoListItemDto
+{
+    public int Id { get; init; }
+    public string TrackingNumber { get; init; } = string.Empty;
+    public CargoStatus Status { get; init; }
+    public string OriginBranchCode { get; init; } = string.Empty;
+    public string DestinationBranchCode { get; init; } = string.Empty;
+    public string? CurrentLocation { get; init; }
+
+    // Deneme sayısı = DeliveryException satır sayısı (tek doğru kaynak)
+    public int FailedAttempts { get; init; }
+    public DeliveryFailureReason? LastFailureReason { get; init; }
+    public DateTime? LastFailureDate { get; init; }
+
+    // "Sıradaki iş bende mi?" Ekran için ipucu; asıl kilit ilgili servis metodunda.
+    public bool CanRedispatch { get; init; }       // teslim edilemedi + kargo benim şubemde
+    public bool CanCompleteReturn { get; init; }   // iade sürecinde + ben çıkış şubesiyim
+}

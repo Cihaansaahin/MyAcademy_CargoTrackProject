@@ -286,6 +286,11 @@ public class CargoController : ManagerBaseController
         return View(dto);
     }
 
+    // Faz 10.3: sorunlu kargolar (teslim edilemedi + iade sürecinde)
+    [HttpGet]
+    public async Task<IActionResult> Problems()
+        => View(await _cargoService.GetProblemCargosAsync());
+
     // Faz 10.2: iade edilen kargo göndericiye teslim edildi (PRG, detaya döner)
     [HttpPost]
     [ValidateAntiForgeryToken]
