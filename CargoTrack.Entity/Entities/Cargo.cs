@@ -29,9 +29,12 @@ namespace CargoTrack.Entity.Entities
         public DateTime EstimatedDeliveryDate{ get; set; }
 
 
-        // Teslimat kontrolu
-        public string? DeliveryCode { get; set; }
-        
+        // Teslimat kontrolü (Faz 9)
+        // Kodun KENDİSİ değil, HMAC'i saklanır: DB sızsa bile anahtar (User Secrets) olmadan kod bulunamaz.
+        // Kargo dağıtıma her çıktığında yeni kod üretilir; null = geçerli kod yok.
+        public string? DeliveryCodeHash { get; set; }
+        // Yanlış kod deneme sayısı: sınıra ulaşınca kod kilitlenir (1 milyon ihtimale kaba kuvvet engeli).
+        public int DeliveryCodeFailedAttempts { get; set; }
 
 
         // 5) Kimden kime

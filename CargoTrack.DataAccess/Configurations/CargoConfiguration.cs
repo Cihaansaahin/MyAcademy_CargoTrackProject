@@ -14,7 +14,7 @@ namespace CargoTrack.DataAccess.Configurations
             // Metin alanları
             builder.Property(x => x.TrackingNumber).HasMaxLength(20);
             builder.Property(x => x.Content).HasMaxLength(200);
-            builder.Property(x => x.DeliveryCode).HasMaxLength(6);
+            builder.Property(x => x.DeliveryCodeHash).HasMaxLength(64);   // HMAC-SHA256 = 32 bayt = 64 hex karakter
 
             // Ölçüler
             builder.Property(x => x.Weight).HasPrecision(10, 2);

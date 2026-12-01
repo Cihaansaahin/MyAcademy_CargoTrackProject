@@ -328,9 +328,12 @@ namespace CargoTrack.DataAccess.Migrations
                     b.Property<int?>("CurrentTransferCenterId")
                         .HasColumnType("int");
 
-                    b.Property<string>("DeliveryCode")
-                        .HasMaxLength(6)
-                        .HasColumnType("nvarchar(6)");
+                    b.Property<int>("DeliveryCodeFailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeliveryCodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<int>("DeliveryType")
                         .HasColumnType("int");

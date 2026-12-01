@@ -25,7 +25,12 @@ builder.Services.AddControllersWithViews(options =>
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("DefaultConnection bulunamadı.");
 
-builder.Services.AddBusinessLayer(connectionString);
+// Faz 9: teslim kodu HMAC anahtarı. Repoda DEĞİL, User Secrets'ta (DeliveryCode:HmacKey).
+// Yoksa uygulama hiç açılmaz: anahtarsız "çalışıyor gibi" görünmesi sessiz felaket olurdu.
+var deliveryCodeKey = builder.Configuration["DeliveryCode:HmacKey"]
+    ?? throw new InvalidOperationException("DeliveryCode:HmacKey bulunamadı. WebUI → Manage User Secrets'a ekleyin.");
+
+builder.Services.AddBusinessLayer(connectionString, deliveryCodeKey);
 
 //  Business sözleşmeyi yazdı, uygulama WebUI'da
 builder.Services.AddHttpContextAccessor();

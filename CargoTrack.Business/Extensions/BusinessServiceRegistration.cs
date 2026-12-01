@@ -1,4 +1,5 @@
-﻿using CargoTrack.Business.Identity;
+﻿using CargoTrack.Business.Deliveries;
+using CargoTrack.Business.Identity;
 using CargoTrack.Business.Services.Abstract;
 using CargoTrack.Business.Services.Concrete;
 using CargoTrack.DataAccess.Extensions;
@@ -14,7 +15,7 @@ namespace CargoTrack.Business.Extensions;
 public static class BusinessServiceRegistration
 {
     public static IServiceCollection AddBusinessLayer(
-        this IServiceCollection services, string connectionString)
+        this IServiceCollection services, string connectionString, string deliveryCodeHmacKey)
     {
         services.AddDataAccessLayer(connectionString);
 
@@ -42,6 +43,12 @@ public static class BusinessServiceRegistration
         services.AddScoped<ITrackingNumberGenerator, TrackingNumberGenerator>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ICargoService, CargoService>();
+
+        // Faz 9 — teslim kodu. Hasher burada (açılışta) yaratılır: anahtar bozuksa uygulama hemen patlar,
+        // ilk teslimatta değil. Sadece anahtarı tutar, durumsuz → Singleton güvenli.
+        services.AddSingleton(new DeliveryCodeHasher(deliveryCodeHmacKey));
+        // SMS sözleşmesi Business'ta; şimdilik uygulaması log'a yazar (gerçek SMS firması gelince sadece bu satır değişir).
+        services.AddSingleton<ISmsSender, LogSmsSender>();
 
         // "Şimdi" bilgisi DI'dan gelir (DateTime.Now yerine): testte sabit bir saat verilebilir.
         services.AddSingleton(TimeProvider.System);

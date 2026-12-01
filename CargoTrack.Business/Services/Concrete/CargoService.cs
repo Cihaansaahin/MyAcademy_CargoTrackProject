@@ -1,3 +1,4 @@
+using CargoTrack.Business.Deliveries;
 using CargoTrack.Business.Exceptions;
 using CargoTrack.Business.Extensions;
 using CargoTrack.Business.Services.Abstract;
@@ -14,6 +15,7 @@ using CargoTrack.Entity.Entities;
 using CargoTrack.Entity.Enums;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -46,6 +48,9 @@ public class CargoService : ICargoService
     private readonly IValidator<CargoCreateDto> _validator;
     private readonly IValidator<CargoStatusChangeDto> _statusChangeValidator;
     private readonly IValidator<CargoCorrectionDto> _correctionValidator;
+    private readonly DeliveryCodeHasher _deliveryCodeHasher;
+    private readonly ISmsSender _smsSender;
+    private readonly ILogger<CargoService> _logger;
 
     public CargoService(
         IRepository<Cargo> cargoRepository,
@@ -64,7 +69,10 @@ public class CargoService : ICargoService
         TimeProvider timeProvider,
         IValidator<CargoCreateDto> validator,
         IValidator<CargoStatusChangeDto> statusChangeValidator,
-        IValidator<CargoCorrectionDto> correctionValidator)
+        IValidator<CargoCorrectionDto> correctionValidator,
+        DeliveryCodeHasher deliveryCodeHasher,
+        ISmsSender smsSender,
+        ILogger<CargoService> logger)
     {
         _cargoRepository = cargoRepository;
         _movementRepository = movementRepository;
@@ -83,6 +91,9 @@ public class CargoService : ICargoService
         _validator = validator;
         _statusChangeValidator = statusChangeValidator;
         _correctionValidator = correctionValidator;
+        _deliveryCodeHasher = deliveryCodeHasher;
+        _smsSender = smsSender;
+        _logger = logger;
     }
 
     public async Task<CargoQuoteResultDto> QuoteAsync(CargoCreateDto dto)
@@ -467,6 +478,25 @@ public class CargoService : ICargoService
         cargo.CurrentBranchId = target.BranchId;
         cargo.CurrentTransferCenterId = target.TransferCenterId;
 
+        // 7b) FAZ 9 — TESLİM KODU: dağıtıma HER çıkışta (ilk ve yeniden dağıtım) YENİ kod.
+        //     Eski kod bu satırda geçersiz olur (hash'in üstüne yazılır), deneme sayacı sıfırlanır.
+        //     DB'ye kodun kendisi değil HMAC'i yazılır. Düz kod sadece bu metodun içinde yaşar → SMS'e gider.
+        //     Hareket açıklamasına, audit'e, log'a KOD YAZILMAZ: personel görürse kanıt değeri kalmaz.
+        string? plainDeliveryCode = null;
+        string? receiverPhone = null;
+        if (dto.NewStatus == CargoStatus.OutForDelivery)
+        {
+            plainDeliveryCode = DeliveryCode.Generate();
+            cargo.DeliveryCodeHash = _deliveryCodeHasher.Hash(plainDeliveryCode);
+            cargo.DeliveryCodeFailedAttempts = 0;
+
+            // Telefonu şimdi oku (SaveChanges'tan önce): sadece tek kolon, alıcının diğer bilgileri gelmez.
+            receiverPhone = await _customerRepository.GetQueryable()
+                .Where(c => c.Id == cargo.ReceiverCustomerId)
+                .Select(c => c.Phone)
+                .FirstOrDefaultAsync();
+        }
+
         // 8) Hareket: geçmiş SİLİNMEZ, sadece eklenir (append-only). Eski/yeni durum, yer, personel, açıklama.
         await _movementRepository.AddAsync(new CargoMovement
         {
@@ -496,6 +526,35 @@ public class CargoService : ICargoService
             // Okuma ile yazma arasındaki milisaniyelerde başka biri kargoyu ilerletti:
             // UPDATE ... WHERE Status = @okunan → 0 satır. Hareket ve log da yazılmadı (aynı transaction).
             throw new BusinessException("Kargo bu sırada başka bir kullanıcı tarafından güncellendi. Sayfayı yenileyip tekrar deneyin.");
+        }
+
+        // 11) SMS, kayıt BAŞARILI olduktan SONRA gider. SMS dış sistemdir, transaction'a giremez (geri alınamaz).
+        //     Önce gönderseydik ve SaveChanges patlasaydı alıcının elinde DB'de olmayan bir kod kalırdı.
+        if (plainDeliveryCode is not null)
+            await SendDeliveryCodeSmsAsync(cargo, receiverPhone, plainDeliveryCode);
+    }
+
+    // SMS gitmezse kargo yine dağıtımda kalır (DB doğru). Hatayı yutmuyoruz, LOG'luyoruz ama kullanıcıya 500 de
+    // göstermiyoruz: durum değişikliği gerçekten yapıldı, "hata" görürse tekrar basar ve "eski ekran" hatası alır.
+    // Çözüm yolu 9.2/9.3: şube "yeni kod gönder" ile yeni kod üretir.
+    private async Task SendDeliveryCodeSmsAsync(Cargo cargo, string? receiverPhone, string plainDeliveryCode)
+    {
+        if (string.IsNullOrWhiteSpace(receiverPhone))
+        {
+            _logger.LogError("Teslim kodu gönderilemedi: alıcı telefonu yok. Kargo {CargoId}", cargo.Id);
+            return;
+        }
+
+        try
+        {
+            await _smsSender.SendAsync(receiverPhone,
+                $"CargoTrack: {cargo.TrackingNumber} numaralı kargonuz dağıtıma çıktı. " +
+                $"Teslim kodunuz: {plainDeliveryCode}. Kodu sadece teslim anında kuryeye söyleyiniz.");
+        }
+        catch (Exception ex)
+        {
+            // Log'a KOD yazılmaz, sadece kargo Id'si.
+            _logger.LogError(ex, "Teslim kodu SMS'i gönderilemedi. Kargo {CargoId}", cargo.Id);
         }
     }
 
@@ -544,7 +603,7 @@ public class CargoService : ICargoService
                 return new(cargo.DestinationBranchId, null, "Kargo varış şubesine ulaştı.");
 
             case CargoStatus.OutForDelivery:
-                // (Faz 9: dağıtıma çıkışta 6 haneli teslim kodu burada üretilecek.)
+                // Teslim kodu ChangeStatusAsync 7b'de üretilir (konum kuralı ile kod üretimi ayrı sorumluluk).
                 RequireBranch(actorBranchId, cargo.CurrentBranchId, "Kargo şu an sizin şubenizde değil.");
                 return new(cargo.CurrentBranchId, null,
                     cargo.Status == CargoStatus.DeliveryFailed ? "Kargo yeniden dağıtıma çıktı." : "Kargo dağıtıma çıktı.");
