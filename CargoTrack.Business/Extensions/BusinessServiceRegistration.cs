@@ -40,6 +40,7 @@ public static class BusinessServiceRegistration
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<ICargoPricingService, CargoPricingService>();
         services.AddScoped<ITrackingNumberGenerator, TrackingNumberGenerator>();
+        services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ICargoService, CargoService>();
 
         // "Şimdi" bilgisi DI'dan gelir (DateTime.Now yerine): testte sabit bir saat verilebilir.

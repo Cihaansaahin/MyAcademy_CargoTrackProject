@@ -34,6 +34,7 @@ public class CargoService : ICargoService
     private readonly ICargoPricingService _pricingService;
     private readonly ITrackingNumberGenerator _trackingNumberGenerator;
     private readonly ICurrentUserService _currentUser;
+    private readonly IAuditLogService _auditLog;
     private readonly TimeProvider _timeProvider;
     private readonly IValidator<CargoCreateDto> _validator;
     private readonly IValidator<CargoStatusChangeDto> _statusChangeValidator;
@@ -51,6 +52,7 @@ public class CargoService : ICargoService
         ICargoPricingService pricingService,
         ITrackingNumberGenerator trackingNumberGenerator,
         ICurrentUserService currentUser,
+        IAuditLogService auditLog,
         TimeProvider timeProvider,
         IValidator<CargoCreateDto> validator,
         IValidator<CargoStatusChangeDto> statusChangeValidator)
@@ -67,6 +69,7 @@ public class CargoService : ICargoService
         _pricingService = pricingService;
         _trackingNumberGenerator = trackingNumberGenerator;
         _currentUser = currentUser;
+        _auditLog = auditLog;
         _timeProvider = timeProvider;
         _validator = validator;
         _statusChangeValidator = statusChangeValidator;
@@ -150,9 +153,43 @@ public class CargoService : ICargoService
         await _cargoRepository.AddAsync(cargo);
         await _movementRepository.AddAsync(movement);
 
-        // 7) TEK SaveChanges: yeni müşteriler + adres + kargo + hareket ya hep birlikte yazılır ya hiç.
-        // EF ekleme sırasını ilişkilerden kendisi çıkarır (önce müşteri, sonra adres, kargo, hareket).
-        await SaveWithTrackingNumberRetryAsync(cargo);
+        // 7) İKİ SaveChanges, TEK TRANSACTION.
+        // Neden iki? AuditLog.EntityId = cargo.Id ister; yeni kargonun Id'sini SQL Server ancak INSERT'te verir.
+        // (AuditLog'da Cargo'ya FK yok — bilerek — o yüzden EF Id'yi kendisi bağlayamaz.)
+        // Neden transaction? Kargo yazılıp log yazılamazsa "kaydı olmayan kargo" kalırdı: ya ikisi ya hiçbiri.
+        await _unitOfWork.BeginTransactionAsync();
+        try
+        {
+            // a) Müşteriler + adres + kargo + hareket. EF ekleme sırasını ilişkilerden kendisi çıkarır.
+            //    Takip no çakışırsa yeniden dener: dış transaction varken EF her SaveChanges'tan önce
+            //    savepoint koyar, başarısız deneme sadece o noktaya geri sarılır, transaction yaşamaya devam eder.
+            await SaveWithTrackingNumberRetryAsync(cargo);
+
+            // b) Artık Id belli → log. VERİ MİNİMİZASYONU: gönderici/alıcı adı, telefon, adres YAZILMAZ.
+            //    Log silinmeyen, geniş kitlenin okuduğu bir tablo; kişisel veri zaten kendi tablosunda (KVKK).
+            await _auditLog.AddAsync(AuditActionType.Create, nameof(Cargo), cargo.Id,
+                oldValues: null,
+                newValues: new
+                {
+                    cargo.TrackingNumber,
+                    cargo.Status,
+                    cargo.Price,
+                    cargo.OriginBranchId,
+                    cargo.DestinationBranchId,
+                    cargo.DeliveryType,
+                    cargo.EstimatedDeliveryDate
+                },
+                description: $"Kargo kabul edildi: {cargo.TrackingNumber}");
+            await _unitOfWork.SaveChangesAsync();
+
+            await _unitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync();
+            throw;   // "throw ex;" değil: orijinal stack trace korunur
+        }
+
         return cargo.Id;
     }
 
@@ -239,6 +276,9 @@ public class CargoService : ICargoService
         var target = await ResolveTransitionAsync(cargo, dto, actorBranchId);
 
         // 7) Durum ve konum BİRLİKTE değişir; CurrentBranch/TM denormalizasyonu sadece burada güncellenir.
+        //    Eski konumu önce sakla: denetim kaydının "önce" fotoğrafı.
+        var oldBranchId = cargo.CurrentBranchId;
+        var oldTransferCenterId = cargo.CurrentTransferCenterId;
         cargo.Status = dto.NewStatus;
         cargo.CurrentBranchId = target.BranchId;
         cargo.CurrentTransferCenterId = target.TransferCenterId;
@@ -256,9 +296,13 @@ public class CargoService : ICargoService
             Description = dto.Description ?? target.DefaultDescription
         });
 
-        // (8.2'de AuditLog satırı da buraya, AYNI SaveChanges'a eklenecek.)
+        // 9) Denetim kaydı: kargo zaten var (Id belli) → hareketle AYNI SaveChanges'a girer, transaction gerekmez.
+        await _auditLog.AddAsync(AuditActionType.StatusChange, nameof(Cargo), cargo.Id,
+            oldValues: new { Status = fromStatus, CurrentBranchId = oldBranchId, CurrentTransferCenterId = oldTransferCenterId },
+            newValues: new { cargo.Status, cargo.CurrentBranchId, cargo.CurrentTransferCenterId },
+            description: $"Durum: {StatusName(fromStatus)} → {StatusName(dto.NewStatus)}");
 
-        // 9) TEK SaveChanges: durum + konum + hareket ya hep birlikte yazılır ya hiç.
+        // 10) TEK SaveChanges: durum + konum + hareket + log ya hep birlikte yazılır ya hiç.
         try
         {
             await _unitOfWork.SaveChangesAsync();
@@ -266,7 +310,7 @@ public class CargoService : ICargoService
         catch (DbUpdateConcurrencyException)
         {
             // Okuma ile yazma arasındaki milisaniyelerde başka biri kargoyu ilerletti:
-            // UPDATE ... WHERE Status = @okunan → 0 satır. Hareket de yazılmadı (aynı transaction).
+            // UPDATE ... WHERE Status = @okunan → 0 satır. Hareket ve log da yazılmadı (aynı transaction).
             throw new BusinessException("Kargo bu sırada başka bir kullanıcı tarafından güncellendi. Sayfayı yenileyip tekrar deneyin.");
         }
     }
