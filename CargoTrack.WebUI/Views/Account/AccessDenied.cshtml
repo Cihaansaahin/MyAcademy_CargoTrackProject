@@ -1,9 +1,53 @@
+@using CargoTrack.Entity.Common
 @{
     ViewData["Title"] = "Erişim Engellendi";
+    // Kullanıcının kendi paneli (_LoginPartial / _PublicLayout ile aynı kural: en yetkili rol kazanır)
+    var panelArea = User.Identity?.IsAuthenticated != true ? null
+                  : User.IsInRole(RoleNames.Admin) ? "Admin"
+                  : User.IsInRole(RoleNames.Manager) ? "Manager"
+                  : User.IsInRole(RoleNames.User) ? "User"
+                  : null;
 }
 
-<div class="text-center mt-5">
-    <h2 class="text-danger">Erişim Engellendi</h2>
-    <p>Bu sayfayı görüntüleme yetkiniz yok.</p>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">Ana sayfaya dön</a>
+<div class="max-w-lg mx-auto">
+    <div class="bg-white rounded-xl shadow-sm border border-outline-variant p-6 md:p-10 text-center relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 opacity-5 pointer-events-none" aria-hidden="true">
+            <span class="material-symbols-outlined text-[180px] text-primary">shield_lock</span>
+        </div>
+
+        <div class="w-16 h-16 rounded-full bg-error-container text-error flex items-center justify-center mx-auto mb-4 relative z-10">
+            <span class="material-symbols-outlined filled-icon text-[32px]" aria-hidden="true">lock</span>
+        </div>
+
+        <h1 class="font-headline-md text-headline-md text-on-background mb-2 relative z-10">Erişim Engellendi</h1>
+        <p class="text-on-surface-variant mb-6 relative z-10">
+            Bu sayfayı görüntüleme yetkiniz yok. Yanlış bir bağlantıya tıkladıysanız kendi panelinize dönebilirsiniz.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-3 justify-center relative z-10">
+            @if (panelArea is not null)
+            {
+                <a asp-area="@panelArea" asp-controller="Dashboard" asp-action="Index"
+                   class="flex items-center justify-center gap-2 bg-primary-container text-on-primary px-6 py-2.5 rounded-lg font-semibold hover:bg-primary transition-colors shadow-sm">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+                    Panelime dön
+                </a>
+            }
+            <a asp-area="" asp-controller="Home" asp-action="Index"
+               class="flex items-center justify-center gap-2 bg-surface-container-high text-primary-container border border-primary-container/20 px-6 py-2.5 rounded-lg font-semibold hover:bg-surface-container-highest transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+                Ana sayfa
+            </a>
+        </div>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            @* Başka bir hesapla girmek isteyen için: çıkış POST + anti-forgery (GET ile çıkış yapılmaz) *@
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="mt-6 relative z-10">
+                <button type="submit" class="text-sm text-secondary font-semibold hover:underline">
+                    Farklı bir hesapla giriş yap
+                </button>
+            </form>
+        }
+    </div>
 </div>

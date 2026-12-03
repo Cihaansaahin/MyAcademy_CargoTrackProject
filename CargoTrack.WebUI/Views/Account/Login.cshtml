@@ -1,42 +1,67 @@
 @model CargoTrack.DTO.Auth.LoginDto
 @{
     ViewData["Title"] = "Giriş Yap";
+    // Şablondaki takip numarası kutusunun stili (index.html), solda ikon için pl-11
+    const string inputClass = "w-full border border-outline-variant rounded-lg pl-11 pr-4 py-3 font-body-md text-on-surface bg-surface-bright placeholder:text-outline h-[48px] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-shadow";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-5">
-        <h2 class="mb-4">Giriş Yap</h2>
+<div class="max-w-md mx-auto">
+    <div class="bg-white rounded-xl shadow-sm border border-outline-variant p-6 md:p-8 relative overflow-hidden">
+        @* Şablondaki gibi arka planda silik büyük ikon *@
+        <div class="absolute -right-12 -top-12 opacity-5 pointer-events-none" aria-hidden="true">
+            <span class="material-symbols-outlined text-[180px] text-primary">local_shipping</span>
+        </div>
 
-        <form asp-action="Login" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="flex items-center gap-3 mb-6 relative z-10">
+            <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-primary">
+                <span class="material-symbols-outlined">login</span>
+            </div>
+            <div>
+                <h1 class="font-headline-md text-headline-md text-on-background">Giriş Yap</h1>
+                <p class="text-sm text-on-surface-variant">Panelinize erişmek için hesabınızla giriş yapın.</p>
+            </div>
+        </div>
+
+        <form asp-action="Login" method="post" class="flex flex-col gap-4 relative z-10">
+            <div asp-validation-summary="ModelOnly" class="text-sm"></div>
             <input type="hidden" asp-for="ReturnUrl" />
 
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label"></label>
-                <input asp-for="Email" class="form-control" autocomplete="username" />
-                <span asp-validation-for="Email" class="text-danger"></span>
+            <div>
+                <label asp-for="Email" class="block font-semibold text-sm text-on-background mb-1"></label>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none" aria-hidden="true">mail</span>
+                    <input asp-for="Email" class="@inputClass" autocomplete="username" placeholder="ornek@eposta.com" />
+                </div>
+                <span asp-validation-for="Email" class="block text-sm mt-1"></span>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Password" class="form-label"></label>
-                <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                <span asp-validation-for="Password" class="text-danger"></span>
+            <div>
+                <label asp-for="Password" class="block font-semibold text-sm text-on-background mb-1"></label>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none" aria-hidden="true">lock</span>
+                    <input asp-for="Password" class="@inputClass" autocomplete="current-password" />
+                </div>
+                <span asp-validation-for="Password" class="block text-sm mt-1"></span>
             </div>
 
-            <div class="form-check mb-3">
-                <input asp-for="RememberMe" class="form-check-input" />
-                <label asp-for="RememberMe" class="form-check-label"></label>
-            </div>
+            <label class="flex items-center gap-2 text-sm text-on-surface-variant cursor-pointer select-none">
+                <input asp-for="RememberMe" class="rounded border-outline-variant text-primary-container focus:ring-primary" />
+                @Html.DisplayNameFor(m => m.RememberMe)
+            </label>
 
-            <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+            <button type="submit" class="w-full bg-primary-container text-on-primary px-6 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 hover:bg-primary transition-colors shadow-sm h-[48px]">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+                Giriş Yap
+            </button>
         </form>
 
-        <p class="mt-3 text-center">
-            Hesabın yok mu? <a asp-action="Register">Kayıt ol</a>
+        <p class="mt-6 pt-4 border-t border-outline-variant/50 text-center text-sm text-on-surface-variant relative z-10">
+            Hesabın yok mu?
+            <a asp-action="Register" class="text-secondary font-semibold hover:underline">Kayıt ol</a>
         </p>
     </div>
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <partial name="_AuthValidationScripts" />
 }

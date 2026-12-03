@@ -1,0 +1,4 @@
+@* Faz 15.1: _PublicLayout jQuery yüklemez (şablon sayfalarının ihtiyacı yok). İstemci tarafı doğrulama
+   (jquery.validate + unobtrusive) jQuery'ye bağlı olduğu için önce jQuery, sonra ortak doğrulama partial'ı. *@
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<partial name="_ValidationScriptsPartial" />
