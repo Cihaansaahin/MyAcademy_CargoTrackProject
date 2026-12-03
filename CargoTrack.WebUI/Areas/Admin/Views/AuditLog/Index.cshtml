@@ -90,7 +90,7 @@
                         <tr>
                             <td class="text-nowrap">@log.CreatedDate.ToString("dd.MM.yyyy HH:mm", tr)</td>
                             <td class="small">@(log.UserName ?? "-")</td>
-                            <td><span class="badge text-bg-secondary">@log.ActionType.GetDisplayName()</span></td>
+                            <td><span class="chip chip-muted">@log.ActionType.GetDisplayName()</span></td>
                             <td class="text-nowrap">@AuditLogDisplay.EntityDisplayName(log.EntityName) <code>#@log.EntityId</code></td>
                             <td class="small">@log.Description</td>
                             <td class="text-end">

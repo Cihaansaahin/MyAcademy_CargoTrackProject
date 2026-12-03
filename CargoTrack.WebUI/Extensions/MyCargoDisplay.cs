@@ -14,18 +14,11 @@ public static class MyCargoDisplay
         _ => "-"
     };
 
+    // Faz 15.5: yön etiketi panel.css'teki .chip tonlarıyla (durum rengi ise <status-badge> TagHelper'ında, burada değil)
     public static string RoleBadgeClass(CargoPartyRole role) => role switch
     {
-        CargoPartyRole.Sender => "text-bg-info",
-        CargoPartyRole.Receiver => "text-bg-primary",
-        _ => "text-bg-secondary"
-    };
-
-    public static string StatusBadgeClass(CargoStatus status) => status switch
-    {
-        CargoStatus.Delivered => "text-bg-success",
-        CargoStatus.OutForDelivery => "text-bg-warning",
-        CargoStatus.DeliveryFailed or CargoStatus.ReturnInProcess or CargoStatus.ReturnedToSender => "text-bg-danger",
-        _ => "text-bg-secondary"
+        CargoPartyRole.Sender => "chip chip-info",
+        CargoPartyRole.Receiver => "chip chip-primary",
+        _ => "chip chip-muted"
     };
 }

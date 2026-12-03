@@ -12,14 +12,14 @@
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>
             <span class="fs-5 fw-bold font-monospace">@Model.TrackingNumber</span>
-            <span class="badge @MyCargoDisplay.RoleBadgeClass(Model.Role) ms-2">@MyCargoDisplay.RoleText(Model.Role)</span>
+            <span class="@MyCargoDisplay.RoleBadgeClass(Model.Role) ms-2">@MyCargoDisplay.RoleText(Model.Role)</span>
         </span>
         <span>
             @if (Model.IsDelayed)
             {
-                <span class="badge text-bg-danger">Gecikmiş</span>
+                <span class="chip chip-danger"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>Gecikmiş</span>
             }
-            <span class="badge @MyCargoDisplay.StatusBadgeClass(Model.Status)">@Model.Status.GetDisplayName()</span>
+            <status-badge status="@Model.Status" />
         </span>
     </div>
     <div class="card-body">
@@ -80,7 +80,7 @@ else if (Model.FailedAttempts > 0 && Model.Status != CargoStatus.ReturnedToSende
 <ul class="cargo-timeline mb-4">
     @foreach (var e in Model.Events)
     {
-        <li>
+        <li class="has-status @CargoStatusPalette.CssClass(e.Status)">
             <div class="small text-muted">@e.Date.ToString("dd.MM.yyyy HH:mm", tr)</div>
             <div class="fw-semibold">@e.Status.GetDisplayName()</div>
             @if (e.Location is not null)

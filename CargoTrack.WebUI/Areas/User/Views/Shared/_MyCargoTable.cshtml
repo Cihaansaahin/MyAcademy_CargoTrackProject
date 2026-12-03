@@ -27,15 +27,15 @@
             {
                 <tr>
                     <td class="font-monospace">@c.TrackingNumber</td>
-                    <td><span class="badge @MyCargoDisplay.RoleBadgeClass(c.Role)">@MyCargoDisplay.RoleText(c.Role)</span></td>
+                    <td><span class="@MyCargoDisplay.RoleBadgeClass(c.Role)">@MyCargoDisplay.RoleText(c.Role)</span></td>
                     <td>@(c.Role == CargoPartyRole.Both ? "-" : c.CounterpartName)</td>
                     <td>@c.OriginCity → @c.DestinationCity</td>
-                    <td><span class="badge @MyCargoDisplay.StatusBadgeClass(c.Status)">@c.Status.GetDisplayName()</span></td>
+                    <td><status-badge status="@c.Status" /></td>
                     <td>
                         @c.EstimatedDeliveryDate.ToString("dd.MM.yyyy", tr)
                         @if (c.IsDelayed)
                         {
-                            <span class="badge text-bg-danger ms-1">Gecikmiş</span>
+                            <span class="chip chip-danger ms-1"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>Gecikmiş</span>
                         }
                     </td>
                     <td class="text-end">

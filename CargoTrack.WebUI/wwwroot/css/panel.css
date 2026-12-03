@@ -734,3 +734,76 @@ a.card:hover {
     position: relative;
     height: 300px;
 }
+
+/* ==== Faz 15.5: ROZETLER VE TABLOLAR ===================================================== */
+/* Kargo durumu rozetleri status.css'te (.status-badge + .s-*). Burada durum DIŞI küçük etiketler: "chip".
+   Aynı hap biçimi, paletin açık zemin / koyu yazı çiftleri. Kontrastlar (yazı/zemin):
+     danger #93000a/#ffdad6 7.2:1 · success #1b5e20/#e8f5e9 7.0 · warning #8a3c00/#fff3e0 7.0
+     info #001e3c/#dce9ff 13.7 · muted #43474e/#eceef4 8.05 · primary beyaz/#001e3c 16.8 */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background-color: #eceef4;
+    color: #43474e;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.1rem;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.chip > .material-symbols-outlined {
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+.chip-danger  { background-color: #ffdad6; color: #93000a; }   /* gecikmiş, kilitli */
+.chip-success { background-color: #e8f5e9; color: #1b5e20; }   /* aktif, gönderildi */
+.chip-warning { background-color: #fff3e0; color: #8a3c00; }   /* düzeltme, kod yok, n. deneme */
+.chip-info    { background-color: #dce9ff; color: #001e3c; }   /* kayıtlı, ekspres, "Siz", gönderdiğim */
+.chip-primary { background-color: #001e3c; color: #ffffff; }   /* bana gelen */
+.chip-muted   { background-color: #eceef4; color: #43474e; }   /* pasif, gişe, işlem türü */
+
+/* Tablo: takip numarası biraz kalın ve lacivert (satırda gözün ilk aradığı şey) */
+.table td.font-monospace,
+.table td > a.font-monospace {
+    font-weight: 600;
+    color: #001e3c;
+}
+
+/* Dar ekranda takip numarası ve şube kodları kendi içinde bölünmesin ("MYC-/2026-/690678" gibi 3 satıra düşüyordu):
+   tablo table-responsive içinde yatay kayar, satırlar kısa kalır */
+.table td.font-monospace,
+.table td > a.font-monospace,
+.table td > code {
+    white-space: nowrap;
+}
+
+/* Sayısal sütunlar zaten text-end; rakamlar eşit genişlikte olsun ki alt alta hizalansın */
+.table td.text-end,
+.table th.text-end {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Boş liste satırı ("Kayıt bulunamadı." vb.): metne dokunmadan üstüne bir ikon (CSS ile, view değişmeden) */
+.table > tbody > tr > td[colspan].text-center.text-muted::before {
+    content: "inbox";
+    display: block;
+    margin-bottom: 0.25rem;
+    font-family: 'Material Symbols Outlined';
+    font-size: 2rem;
+    line-height: 1;
+    color: #c4c6ce;
+    -webkit-font-feature-settings: 'liga';
+    font-feature-settings: 'liga';
+}
+
+/* Hareket geçmişi: noktanın rengi o adımdaki durumun paleti (status.css'teki --status-color).
+   Düzeltme satırları sarı kalır (site.css), son satır da artık yeşil değil kendi durum renginde. */
+.cargo-timeline > li.has-status::before {
+    background: var(--status-color);
+    box-shadow: 0 0 0 3px #fff;
+}

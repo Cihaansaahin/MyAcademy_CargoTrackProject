@@ -23,4 +23,9 @@
     <ProjectReference Include="..\CargoTrack.WebUI\CargoTrack.WebUI.csproj" />
   </ItemGroup>
 
+  <!-- Faz 15.5: durum renklerinin CSS'i test çıktısına kopyalanır; StatusCssTests paletle karşılaştırır -->
+  <ItemGroup>
+    <None Include="..\CargoTrack.WebUI\wwwroot\css\status.css" Link="TestData\status.css" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

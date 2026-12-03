@@ -1,0 +1,46 @@
+/* Faz 15.5: KARGO DURUMU RENKLERİ — panel (Bootstrap) ve herkese açık sayfalar (Tailwind) ikisi de yükler.
+   Kaynak: Extensions/CargoStatusPalette.cs. Her .s-* sınıfı üç değişken taşır:
+     --status-color → nokta / vurgu (grafikteki dilim rengiyle aynı)
+     --status-light → rozet zemini
+     --status-text  → rozet yazısı (zemin üstünde en az 7:1, WCAG AA 4.5:1'in üstünde)
+   Renkler C#'ta değişirse burası da değişmeli: StatusCssTests ikisini karşılaştırır, unutulursa test kırmızı yanar.
+   Neden inline style="background:..." değil: CSP'yi ileride 'unsafe-inline' olmadan sıkılaştırabilmek ve
+   rengi tek bir sınıf adıyla (tarayıcı önbelleğindeki bir CSS dosyasından) taşımak için. */
+.s-neutral               { --status-color: #74777e; --status-light: #eceef4; --status-text: #43474e; }
+.s-created               { --status-color: #74777e; --status-light: #eceef4; --status-text: #43474e; }
+.s-at-origin-branch      { --status-color: #8fa6c7; --status-light: #dce9ff; --status-text: #001e3c; }
+.s-at-transfer-center    { --status-color: #fd8b00; --status-light: #fff3e0; --status-text: #8a3c00; }
+.s-at-destination-branch { --status-color: #486081; --status-light: #dce9ff; --status-text: #001e3c; }
+.s-out-for-delivery      { --status-color: #001e3c; --status-light: #dce9ff; --status-text: #001e3c; }
+.s-delivered             { --status-color: #2e7d32; --status-light: #e8f5e9; --status-text: #1b5e20; }
+.s-delivery-failed       { --status-color: #ba1a1a; --status-light: #ffdad6; --status-text: #93000a; }
+.s-return-in-process     { --status-color: #e57373; --status-light: #ffdad6; --status-text: #93000a; }
+.s-returned-to-sender    { --status-color: #c4c6ce; --status-light: #eceef4; --status-text: #43474e; }
+
+/* Rozet: şablondaki "rounded-full + ikon + status-label (13px, 600)" hapı */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.65rem 0.2rem 0.5rem;
+    border-radius: 999px;
+    background-color: var(--status-light, #eceef4);
+    color: var(--status-text, #43474e);
+    font-family: 'Hanken Grotesk', system-ui, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.15rem;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.status-badge > .material-symbols-outlined {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+/* Takip sayfasındaki biraz daha geniş hali (şablondaki px-3 py-1) */
+.status-badge-lg {
+    padding: 0.25rem 0.75rem 0.25rem 0.6rem;
+    gap: 0.375rem;
+}

@@ -15,9 +15,9 @@
         <span>
             @if (Model.IsDelayed)
             {
-                <span class="badge text-bg-danger">Gecikmiş</span>
+                <span class="chip chip-danger"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>Gecikmiş</span>
             }
-            <span class="badge text-bg-primary">@s.Status.GetDisplayName()</span>
+            <status-badge status="@s.Status" />
         </span>
     </div>
     <div class="card-body">
@@ -103,12 +103,13 @@
 <ul class="cargo-timeline mb-4">
     @foreach (var m in Model.Movements)
     {
-        <li class="@(m.IsCorrection ? "is-correction" : "")">
+        @* Faz 15.5: nokta, adımın vardığı durumun renginde (düzeltmeler sarı kalır) *@
+        <li class="@(m.IsCorrection ? "is-correction" : "has-status " + CargoStatusPalette.CssClass(m.ToStatus))">
             <div class="small text-muted">@m.MovementDate.ToString("dd.MM.yyyy HH:mm", tr) · @m.PerformedBy</div>
             <div class="fw-semibold">
                 @if (m.IsCorrection)
                 {
-                    <span class="badge text-bg-warning me-1">Düzeltme</span>
+                    <span class="chip chip-warning me-1">Düzeltme</span>
                     @m.ToStatus.GetDisplayName()
                 }
                 else if (m.FromStatus is null)

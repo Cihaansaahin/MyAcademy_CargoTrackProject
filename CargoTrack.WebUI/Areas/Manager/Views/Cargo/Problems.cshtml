@@ -43,9 +43,7 @@ else
                         <tr>
                             <td><a asp-action="Detail" asp-route-id="@c.Id" class="font-monospace">@c.TrackingNumber</a></td>
                             <td>
-                                <span class="badge @(c.Status == CargoStatus.ReturnInProcess ? "text-bg-warning" : "text-bg-danger")">
-                                    @c.Status.GetDisplayName()
-                                </span>
+                                <status-badge status="@c.Status" />
                             </td>
                             <td class="small">@c.OriginBranchCode → @c.DestinationBranchCode</td>
                             <td class="small">@(c.CurrentLocation ?? "-")</td>

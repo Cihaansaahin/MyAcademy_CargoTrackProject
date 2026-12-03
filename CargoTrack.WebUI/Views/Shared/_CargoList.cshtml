@@ -57,7 +57,7 @@
                 {
                     <tr>
                         <td class="font-monospace">@c.TrackingNumber</td>
-                        <td><span class="badge text-bg-secondary">@c.Status.GetDisplayName()</span></td>
+                        <td><status-badge status="@c.Status" /></td>
                         <td><code>@c.OriginBranchCode</code> → <code>@c.DestinationBranchCode</code></td>
                         <td>
                             @if (c.CurrentLocation is null)
@@ -78,7 +78,7 @@
                             @c.EstimatedDeliveryDate.ToString("dd.MM.yyyy", tr)
                             @if (c.IsDelayed)
                             {
-                                <span class="badge text-bg-danger ms-1">Gecikmiş</span>
+                                <span class="chip chip-danger ms-1"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>Gecikmiş</span>
                             }
                         </td>
                         <td class="text-end">

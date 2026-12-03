@@ -45,10 +45,7 @@
                     <h2 class="font-headline-md text-headline-md text-primary-container">@r.TrackingNumber</h2>
                 </div>
                 <div class="flex flex-wrap gap-2 mb-6">
-                    <span class="inline-flex items-center gap-1.5 @TrackingDisplay.BadgeClass(r.Status) px-3 py-1 rounded-full font-status-label text-status-label">
-                        <span class="material-symbols-outlined text-[16px]">@TrackingDisplay.Icon(r.Status)</span>
-                        @r.Status.GetDisplayName()
-                    </span>
+                    <status-badge status="@r.Status" class="status-badge-lg" />
                     @if (r.IsDelayed)
                     {
                         <span class="inline-flex items-center gap-1.5 bg-error-container text-on-error-container px-3 py-1 rounded-full font-status-label text-status-label">

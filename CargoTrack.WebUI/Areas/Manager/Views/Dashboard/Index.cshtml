@@ -69,7 +69,7 @@
                     var days = (DateTime.Today - c.EstimatedDeliveryDate.Date).Days;
                     <tr>
                         <td class="font-monospace">@c.TrackingNumber</td>
-                        <td><span class="badge text-bg-secondary">@c.Status.GetDisplayName()</span></td>
+                        <td><status-badge status="@c.Status" /></td>
                         <td><code>@c.OriginBranchCode</code> → <code>@c.DestinationBranchCode</code></td>
                         <td>
                             @if (c.CurrentLocation is null)
@@ -87,7 +87,7 @@
                         </td>
                         <td>
                             @c.EstimatedDeliveryDate.ToString("dd.MM.yyyy", tr)
-                            <span class="badge text-bg-danger ms-1">@days gün</span>
+                            <span class="chip chip-danger ms-1"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>@days gün</span>
                         </td>
                         <td class="text-end">
                             <a asp-controller="Cargo" asp-action="Detail" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Detay</a>

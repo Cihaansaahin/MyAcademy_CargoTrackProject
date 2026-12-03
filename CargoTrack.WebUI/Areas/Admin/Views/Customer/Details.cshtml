@@ -36,30 +36,32 @@
 </div>
 
 <div class="card">
-    <table class="table align-middle mb-0">
-        <thead class="table-light">
-            <tr><th>Başlık</th><th>İl / İlçe</th><th>Adres</th><th>Posta Kodu</th><th></th></tr>
-        </thead>
-        <tbody>
-            @if (Model.Addresses.Count == 0)
-            {
-                <tr><td colspan="5" class="text-center text-muted py-3">Kayıtlı adres yok.</td></tr>
-            }
-            @foreach (var a in Model.Addresses)
-            {
-                <tr>
-                    <td>@a.Title</td>
-                    <td>@a.CityName / @a.District</td>
-                    <td class="small">@a.AddressLine</td>
-                    <td>@(a.PostalCode ?? "-")</td>
-                    <td class="text-end">
-                        <form asp-action="DeleteAddress" asp-route-customerId="@Model.Id" asp-route-addressId="@a.Id"
-                              method="post" class="d-inline" onsubmit="return confirm('Adres silinsin mi?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Başlık</th><th>İl / İlçe</th><th>Adres</th><th>Posta Kodu</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Addresses.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-3">Kayıtlı adres yok.</td></tr>
+                }
+                @foreach (var a in Model.Addresses)
+                {
+                    <tr>
+                        <td>@a.Title</td>
+                        <td>@a.CityName / @a.District</td>
+                        <td class="small">@a.AddressLine</td>
+                        <td>@(a.PostalCode ?? "-")</td>
+                        <td class="text-end">
+                            <form asp-action="DeleteAddress" asp-route-customerId="@Model.Id" asp-route-addressId="@a.Id"
+                                  method="post" class="d-inline" onsubmit="return confirm('Adres silinsin mi?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

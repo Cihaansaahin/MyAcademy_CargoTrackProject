@@ -1,13 +1,13 @@
 @model UserSummaryDto
 @if (!Model.IsActive)
 {
-    <span class="badge text-bg-secondary">Pasif</span>
+    <span class="chip chip-muted">Pasif</span>
 }
 else
 {
-    <span class="badge text-bg-success">Aktif</span>
+    <span class="chip chip-success">Aktif</span>
 }
 @if (Model.IsLocked)
 {
-    <span class="badge text-bg-danger">Kilitli</span>
+    <span class="chip chip-danger">Kilitli</span>
 }

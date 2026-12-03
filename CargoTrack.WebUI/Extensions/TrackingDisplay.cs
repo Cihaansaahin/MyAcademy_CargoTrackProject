@@ -12,15 +12,7 @@ public static class TrackingDisplay
     // Material Symbols ikon adı. Faz 15.4: tek kaynak CargoStatusPalette (grafik ve kartlarla aynı ikon)
     public static string Icon(CargoStatus status) => CargoStatusPalette.Icon(status);
 
-    // Durum rozeti renkleri (şablondaki üç renk + sorunlu durumlar için kırmızı)
-    public static string BadgeClass(CargoStatus status) => status switch
-    {
-        CargoStatus.Delivered => "bg-[#e8f5e9] text-[#2e7d32]",
-        CargoStatus.AtTransferCenter => "bg-[#fff3e0] text-[#e65100]",
-        CargoStatus.DeliveryFailed or CargoStatus.ReturnInProcess or CargoStatus.ReturnedToSender
-            => "bg-error-container text-on-error-container",
-        _ => "bg-surface-container-high text-primary-container"
-    };
+    // Durum rozeti: Faz 15.5'ten beri <status-badge> TagHelper'ı (renkler status.css'te, panelle ortak)
 
     // "Gönderi kabul → teslimat" çubuğu (%). Normal akış için; iade durumlarında çubuk gösterilmez.
     public static int Progress(CargoStatus status) => status switch

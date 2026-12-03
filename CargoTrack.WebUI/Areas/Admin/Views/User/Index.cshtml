@@ -70,7 +70,7 @@
                 @foreach (var u in Model.Items)
                 {
                     <tr class="@(u.IsActive ? "" : "text-muted")">
-                        <td>@u.FullName @if (u.IsSelf) { <span class="badge text-bg-info">Siz</span> }</td>
+                        <td>@u.FullName @if (u.IsSelf) { <span class="chip chip-info">Siz</span> }</td>
                         <td>@u.Email</td>
                         <td>@string.Join(", ", u.Roles)</td>
                         <td><partial name="_UserLink" model="u" /></td>

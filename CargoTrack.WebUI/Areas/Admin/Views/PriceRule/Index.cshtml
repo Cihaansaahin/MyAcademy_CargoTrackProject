@@ -54,7 +54,7 @@
                                         <span class="@(cell.IsActive ? "" : "text-muted text-decoration-line-through")">@Money(cell.Price)</span>
                                         @if (!cell.IsActive)
                                         {
-                                            <span class="badge text-bg-secondary">Pasif</span>
+                                            <span class="chip chip-muted">Pasif</span>
                                         }
                                         <a asp-action="EditPrice" asp-route-id="@cell.Id" class="btn btn-sm btn-outline-primary ms-2">Düzenle</a>
                                     }
@@ -91,7 +91,7 @@
                             @f.Service.GetDisplayName()
                             @if (!f.IsActive)
                             {
-                                <span class="badge text-bg-secondary">Pasif</span>
+                                <span class="chip chip-muted">Pasif</span>
                             }
                         </td>
                         <td class="text-end">@Money(f.Fee)</td>

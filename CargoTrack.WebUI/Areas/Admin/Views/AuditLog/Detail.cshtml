@@ -25,7 +25,7 @@
             <dd class="col-sm-9">@(Model.UserName ?? "-") @if (Model.UserId is not null) { <small class="text-muted">(kullanıcı no @Model.UserId)</small> }</dd>
 
             <dt class="col-sm-3">İşlem</dt>
-            <dd class="col-sm-9"><span class="badge text-bg-secondary">@Model.ActionType.GetDisplayName()</span></dd>
+            <dd class="col-sm-9"><span class="chip chip-muted">@Model.ActionType.GetDisplayName()</span></dd>
 
             <dt class="col-sm-3">Kayıt</dt>
             <dd class="col-sm-9">

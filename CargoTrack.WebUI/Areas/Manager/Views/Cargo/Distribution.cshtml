@@ -42,12 +42,12 @@ else
                                 <a asp-action="Detail" asp-route-id="@c.Id" class="font-monospace">@c.TrackingNumber</a>
                                 @if (c.DeliveryType == DeliveryType.Express)
                                 {
-                                    <span class="badge text-bg-info ms-1">Ekspres</span>
+                                    <span class="chip chip-info ms-1">Ekspres</span>
                                 }
                                 @if (c.FailedDeliveryAttempts > 0)
                                 {
                                     @* Kurye bilsin: kaçıncı deneme (son deneme ise iade sınırında) *@
-                                    <span class="badge text-bg-warning ms-1">@(c.FailedDeliveryAttempts + 1). deneme</span>
+                                    <span class="chip chip-warning ms-1">@(c.FailedDeliveryAttempts + 1). deneme</span>
                                 }
                             </td>
                             <td>@c.ReceiverName<br /><small class="text-muted">@c.ReceiverPhone</small></td>
@@ -57,21 +57,21 @@ else
                                 @c.EstimatedDeliveryDate.ToString("dd.MM.yyyy", tr)
                                 @if (c.IsDelayed)
                                 {
-                                    <span class="badge text-bg-danger">Gecikmiş</span>
+                                    <span class="chip chip-danger"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>Gecikmiş</span>
                                 }
                             </td>
                             <td>
                                 @if (!c.HasDeliveryCode)
                                 {
-                                    <span class="badge text-bg-warning">Kod yok</span>
+                                    <span class="chip chip-warning">Kod yok</span>
                                 }
                                 else if (locked)
                                 {
-                                    <span class="badge text-bg-danger">Kilitli</span>
+                                    <span class="chip chip-danger">Kilitli</span>
                                 }
                                 else
                                 {
-                                    <span class="badge text-bg-success">Gönderildi</span>
+                                    <span class="chip chip-success">Gönderildi</span>
                                     @if (c.DeliveryCodeFailedAttempts > 0)
                                     {
                                         <small class="text-muted">(@c.DeliveryCodeFailedAttempts hata)</small>

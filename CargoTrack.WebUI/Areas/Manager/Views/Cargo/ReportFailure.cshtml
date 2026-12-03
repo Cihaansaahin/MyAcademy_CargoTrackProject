@@ -21,7 +21,7 @@
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between">
                 <span class="fw-bold font-monospace">@s.TrackingNumber</span>
-                <span class="badge text-bg-primary">@s.Status.GetDisplayName()</span>
+                <status-badge status="@s.Status" />
             </div>
             <div class="card-body">
                 <dl class="row mb-0">

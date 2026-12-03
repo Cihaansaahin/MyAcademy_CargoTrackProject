@@ -6,7 +6,9 @@ namespace CargoTrack.WebUI.Extensions;
 //
 // Önceden aynı bilgi üç yere dağılmıştı: takip sayfasındaki rozetler (TrackingDisplay), müşteri panelindeki rozetler
 // (MyCargoDisplay) ve dashboard grafiği (StatusDistributionChart'ta Bootstrap renkleriyle ayrı bir sözlük).
-// "Transfer merkezinde" takipte turuncu, grafikte mor görünüyordu. Artık hepsi buradan okur (rozetler 15.5'te).
+// "Transfer merkezinde" takipte turuncu, grafikte mor görünüyordu. Artık hepsi buradan okur.
+// Faz 15.5: rozetler <status-badge> TagHelper'ı ile; renkleri wwwroot/css/status.css'teki .s-* sınıflarında
+// (inline style değil). O dosyadaki renklerin buradakilerle aynı olduğunu StatusCssTests korur.
 //
 // Renk aileleri case şablonundan (index.html, cargo details.html):
 //   yolda / şubede → lacivert-mavi tonları   transfer → turuncu   teslim → yeşil   sorun / iade → kırmızı tonları
@@ -41,4 +43,19 @@ public static class CargoStatusPalette
     public static string Color(CargoStatus status) => For(status).Color;
 
     public static string Icon(CargoStatus status) => For(status).Icon;
+
+    // CSS sınıfı: AtTransferCenter → "s-at-transfer-center" (status.css'te renkleri). Bilinmeyen değer → "s-neutral"
+    public static string CssClass(CargoStatus status)
+        => Styles.ContainsKey(status) ? "s-" + ToKebab(status.ToString()) : "s-neutral";
+
+    private static string ToKebab(string name)
+    {
+        var sb = new System.Text.StringBuilder(name.Length + 4);
+        for (var i = 0; i < name.Length; i++)
+        {
+            if (char.IsUpper(name[i]) && i > 0) sb.Append('-');
+            sb.Append(char.ToLowerInvariant(name[i]));
+        }
+        return sb.ToString();
+    }
 }
