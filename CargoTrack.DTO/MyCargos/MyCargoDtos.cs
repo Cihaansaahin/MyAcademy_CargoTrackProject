@@ -91,3 +91,15 @@ public class MyCargoEventDto
     public DateTime Date { get; init; }
     public string? Location { get; init; }
 }
+
+// Faz 12.2: Müşteri panelinin Genel Bakış sayfası
+public class MyCargoDashboardDto
+{
+    public int ActiveCount { get; init; }          // yoldaki (teslim/iade edilmemiş)
+    public int OutForDeliveryCount { get; init; }  // bugün dağıtımda
+    public int DelayedCount { get; init; }         // tahmini teslim günü geçmiş
+    public int CompletedCount { get; init; }       // teslim edildi + iade edildi
+
+    // Yoldaki kargolar, teslimi en yakın olan önce (en fazla 5)
+    public IReadOnlyList<MyCargoListItemDto> Upcoming { get; init; } = [];
+}

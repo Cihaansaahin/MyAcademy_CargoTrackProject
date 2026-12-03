@@ -44,31 +44,47 @@ public sealed class CustomerCargoService : ICustomerCargoService
             ? query.Where(c => c.Status == CargoStatus.Delivered || c.Status == CargoStatus.ReturnedToSender)
             : query.Where(c => c.Status != CargoStatus.Delivered && c.Status != CargoStatus.ReturnedToSender);
 
-        return await query
-            .OrderByDescending(c => c.CreatedDate).ThenByDescending(c => c.Id)
-            .Select(c => new MyCargoListItemDto
-            {
-                Id = c.Id,
-                TrackingNumber = c.TrackingNumber,
-                Status = c.Status,
-                // SQL'de CASE WHEN. Kuralın C# hali ve testi: ResolveRole
-                Role = c.SenderCustomerId == customerId
-                    ? (c.ReceiverCustomerId == customerId ? CargoPartyRole.Both : CargoPartyRole.Sender)
-                    : CargoPartyRole.Receiver,
-                // Ben gönderdiysem karşı taraf alıcı; bana geliyorsa gönderen
-                CounterpartName = c.SenderCustomerId == customerId
-                    ? c.ReceiverCustomer.FirstName + " " + c.ReceiverCustomer.LastName
-                    : c.SenderCustomer.FirstName + " " + c.SenderCustomer.LastName,
-                OriginCity = c.OriginBranch.City.Name,
-                DestinationCity = c.DestinationBranch.City.Name,
-                CreatedDate = c.CreatedDate,
-                EstimatedDeliveryDate = c.EstimatedDeliveryDate,
-                // Kural: CargoService.IsDelayed ile aynı (burada SQL'e çevrilsin diye satır içi)
-                IsDelayed = c.EstimatedDeliveryDate < today
-                            && c.Status != CargoStatus.Delivered
-                            && c.Status != CargoStatus.ReturnedToSender
-            })
+        return await ToListItems(query.OrderByDescending(c => c.CreatedDate).ThenByDescending(c => c.Id), customerId, today)
             .ToPagedResultAsync(filter.Page);
+    }
+
+    // Faz 12.2: Genel Bakış kartları + "yakında gelecekler". Hepsi yine MyCargos() kapısından geçer.
+    public async Task<MyCargoDashboardDto> GetDashboardAsync()
+    {
+        var customerId = RequireCustomerId();
+        var today = Today();
+        var mine = MyCargos(customerId);
+
+        // Dört sayıyı TEK sorguda: GroupBy(sabit) → SELECT COUNT(CASE WHEN ...), ... (dört ayrı COUNT gidiş-dönüşü yerine)
+        var counts = await mine
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Active = g.Count(c => c.Status != CargoStatus.Delivered && c.Status != CargoStatus.ReturnedToSender),
+                OutForDelivery = g.Count(c => c.Status == CargoStatus.OutForDelivery),
+                Delayed = g.Count(c => c.EstimatedDeliveryDate < today
+                                       && c.Status != CargoStatus.Delivered
+                                       && c.Status != CargoStatus.ReturnedToSender),
+                Completed = g.Count(c => c.Status == CargoStatus.Delivered || c.Status == CargoStatus.ReturnedToSender)
+            })
+            .FirstOrDefaultAsync();   // hiç kargo yoksa null → hepsi 0
+
+        // Yoldaki kargolar, teslimi en yakın olan önce (gecikenler tarihi geçtiği için en üstte)
+        var upcoming = await ToListItems(
+                mine.Where(c => c.Status != CargoStatus.Delivered && c.Status != CargoStatus.ReturnedToSender)
+                    .OrderBy(c => c.EstimatedDeliveryDate).ThenBy(c => c.Id),
+                customerId, today)
+            .Take(5)
+            .ToListAsync();
+
+        return new MyCargoDashboardDto
+        {
+            ActiveCount = counts?.Active ?? 0,
+            OutForDeliveryCount = counts?.OutForDelivery ?? 0,
+            DelayedCount = counts?.Delayed ?? 0,
+            CompletedCount = counts?.Completed ?? 0,
+            Upcoming = upcoming
+        };
     }
 
     public async Task<MyCargoDetailDto> GetMyCargoDetailAsync(int id)
@@ -181,6 +197,31 @@ public sealed class CustomerCargoService : ICustomerCargoService
             (false, true) => CargoPartyRole.Receiver,
             _ => throw new InvalidOperationException("Müşteri bu kargonun tarafı değil; müşteri filtresi atlanmış olabilir.")
         };
+
+    // Liste satırı projeksiyonu (liste + Genel Bakış ortak). Sıralama çağırandan gelir.
+    private static IQueryable<MyCargoListItemDto> ToListItems(IQueryable<Cargo> query, int customerId, DateTime today)
+        => query.Select(c => new MyCargoListItemDto
+        {
+            Id = c.Id,
+            TrackingNumber = c.TrackingNumber,
+            Status = c.Status,
+            // SQL'de CASE WHEN. Kuralın C# hali ve testi: ResolveRole
+            Role = c.SenderCustomerId == customerId
+                ? (c.ReceiverCustomerId == customerId ? CargoPartyRole.Both : CargoPartyRole.Sender)
+                : CargoPartyRole.Receiver,
+            // Ben gönderdiysem karşı taraf alıcı; bana geliyorsa gönderen
+            CounterpartName = c.SenderCustomerId == customerId
+                ? c.ReceiverCustomer.FirstName + " " + c.ReceiverCustomer.LastName
+                : c.SenderCustomer.FirstName + " " + c.SenderCustomer.LastName,
+            OriginCity = c.OriginBranch.City.Name,
+            DestinationCity = c.DestinationBranch.City.Name,
+            CreatedDate = c.CreatedDate,
+            EstimatedDeliveryDate = c.EstimatedDeliveryDate,
+            // Kural: CargoService.IsDelayed ile aynı (burada SQL'e çevrilsin diye satır içi)
+            IsDelayed = c.EstimatedDeliveryDate < today
+                        && c.Status != CargoStatus.Delivered
+                        && c.Status != CargoStatus.ReturnedToSender
+        });
 
     // ================= KURALIN TEK YERİ =================
     // Filtre SORGUDA (WHERE). Menüde gizlemek ya da view'da "if" ile saklamak güvenlik değil:

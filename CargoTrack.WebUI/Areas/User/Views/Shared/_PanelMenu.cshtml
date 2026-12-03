@@ -1,8 +1,9 @@
-@* Menüyü gizlemek güvenlik değil, kolaylıktır. Asıl kilit: UserBaseController *@
+@* Menüyü gizlemek güvenlik değil, kolaylıktır. Asıl kilit: UserBaseController + serviste müşteri filtresi *@
 <h6 class="text-uppercase text-muted small px-3 mb-2">Hesabım</h6>
 <nav class="nav flex-column">
     <a class="nav-link" asp-area="User" asp-controller="Dashboard" asp-action="Index">Genel Bakış</a>
-    <span class="nav-link disabled">Kargolarım <small>(yakında)</small></span>
+    <a class="nav-link" asp-area="User" asp-controller="Cargo" asp-action="Index">Kargolarım</a>
+    <a class="nav-link" asp-area="User" asp-controller="Cargo" asp-action="Index" asp-route-completed="true">Geçmiş Gönderiler</a>
     <span class="nav-link disabled">Kargo Gönder <small>(yakında)</small></span>
     <span class="nav-link disabled">Adreslerim <small>(yakında)</small></span>
 </nav>

@@ -1,0 +1,92 @@
+@* Müşteri kargo detayı. Personel detayından (_CargoDetailBody) AYRI: telefon, personel adı, açıklama, düzeltme yok. *@
+@using System.Globalization
+@model MyCargoDetailDto
+@{
+    ViewData["Title"] = Model.TrackingNumber;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<a asp-action="Index" class="btn btn-link px-0 mb-2">&larr; Kargolarım</a>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>
+            <span class="fs-5 fw-bold font-monospace">@Model.TrackingNumber</span>
+            <span class="badge @MyCargoDisplay.RoleBadgeClass(Model.Role) ms-2">@MyCargoDisplay.RoleText(Model.Role)</span>
+        </span>
+        <span>
+            @if (Model.IsDelayed)
+            {
+                <span class="badge text-bg-danger">Gecikmiş</span>
+            }
+            <span class="badge @MyCargoDisplay.StatusBadgeClass(Model.Status)">@Model.Status.GetDisplayName()</span>
+        </span>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Şu an</dt>
+            <dd class="col-sm-8">@(Model.CurrentLocation ?? "-")</dd>
+            <dt class="col-sm-4">Nereden → Nereye</dt>
+            <dd class="col-sm-8">@Model.Origin.BranchName (@Model.Origin.District / @Model.Origin.City) → @Model.Destination.BranchName (@Model.Destination.District / @Model.Destination.City)</dd>
+            <dt class="col-sm-4">Gönderici</dt>
+            <dd class="col-sm-8">@Model.SenderName</dd>
+            <dt class="col-sm-4">Alıcı</dt>
+            <dd class="col-sm-8">@Model.ReceiverName</dd>
+            <dt class="col-sm-4">Teslimat adresi</dt>
+            <dd class="col-sm-8">@Model.DeliveryAddress</dd>
+            <dt class="col-sm-4">Teslimat tipi / Ek hizmet</dt>
+            <dd class="col-sm-8">@Model.DeliveryType.GetDisplayName() / @Model.ExtraServices.GetFlagsDisplayName()</dd>
+            <dt class="col-sm-4">Ağırlık</dt>
+            <dd class="col-sm-8">@Model.Weight.ToString("0.##", tr) kg</dd>
+            @if (!string.IsNullOrEmpty(Model.Content))
+            {
+                <dt class="col-sm-4">İçerik</dt>
+                <dd class="col-sm-8">@Model.Content</dd>
+            }
+            @if (Model.Price is decimal price)
+            {
+                @* Sadece gönderen görür (servis alıcıya null verir) *@
+                <dt class="col-sm-4">Ücret</dt>
+                <dd class="col-sm-8">@price.ToString("N2", tr) TL</dd>
+            }
+            <dt class="col-sm-4">Kabul / Tahmini teslim</dt>
+            <dd class="col-sm-8">@Model.AcceptedDate.ToString("dd.MM.yyyy HH:mm", tr) / @Model.EstimatedDeliveryDate.ToString("dd MMMM yyyy dddd", tr)</dd>
+        </dl>
+    </div>
+</div>
+
+@if (Model.DeliveredDate is DateTime delivered)
+{
+    <div class="alert alert-success">
+        <strong>Teslim edildi:</strong> @delivered.ToString("dd.MM.yyyy HH:mm", tr)
+        @if (!string.IsNullOrEmpty(Model.ReceivedByName))
+        {
+            <span>· Teslim alan: @Model.ReceivedByName</span>
+        }
+    </div>
+}
+else if (Model.FailedAttempts > 0 && Model.Status != CargoStatus.ReturnedToSender)
+{
+    <div class="alert alert-warning">
+        <strong>Teslim edilemedi</strong> (@Model.FailedAttempts deneme)
+        @if (Model.LastFailureReason is DeliveryFailureReason reason)
+        {
+            <span>· Son neden: @reason.GetDisplayName()</span>
+        }
+    </div>
+}
+
+<h5 class="mb-3">Hareket geçmişi</h5>
+<ul class="cargo-timeline mb-4">
+    @foreach (var e in Model.Events)
+    {
+        <li>
+            <div class="small text-muted">@e.Date.ToString("dd.MM.yyyy HH:mm", tr)</div>
+            <div class="fw-semibold">@e.Status.GetDisplayName()</div>
+            @if (e.Location is not null)
+            {
+                <div class="small">@e.Location</div>
+            }
+        </li>
+    }
+</ul>

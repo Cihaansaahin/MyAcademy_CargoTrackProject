@@ -1,6 +1,42 @@
+@model MyCargoDashboardDto
 @{
-    ViewData["Title"] = "Müşteri Paneli";
+    ViewData["Title"] = "Genel Bakış";
 }
 
-<h2>Müşteri Paneli</h2>
-<p class="text-muted">Hoş geldin, @User.Identity?.Name. Bu sayfayı sadece <strong>User</strong> rolü görebilir.</p>
+<h2 class="mb-1">Genel Bakış</h2>
+<p class="text-muted small">Hoş geldin, @User.Identity?.Name. Sadece gönderdiğin ve sana gelen kargolar sayılır.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <a asp-controller="Cargo" asp-action="Index" class="card card-body text-decoration-none h-100">
+            <div class="small text-muted">Yoldaki kargolar</div>
+            <div class="fs-2 fw-bold">@Model.ActiveCount</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-body h-100 border-warning">
+            <div class="small text-muted">Bugün dağıtımda</div>
+            <div class="fs-2 fw-bold text-warning">@Model.OutForDeliveryCount</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-body h-100 @(Model.DelayedCount > 0 ? "border-danger" : "")">
+            <div class="small text-muted">Geciken</div>
+            <div class="fs-2 fw-bold @(Model.DelayedCount > 0 ? "text-danger" : "")">@Model.DelayedCount</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <a asp-controller="Cargo" asp-action="Index" asp-route-completed="true" class="card card-body text-decoration-none h-100">
+            <div class="small text-muted">Tamamlanan</div>
+            <div class="fs-2 fw-bold text-success">@Model.CompletedCount</div>
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Yakında gelecekler</span>
+        <a asp-controller="Cargo" asp-action="Index" class="small">Tümü</a>
+    </div>
+    <partial name="_MyCargoTable" model="Model.Upcoming" />
+</div>

@@ -12,4 +12,7 @@ public interface ICustomerCargoService
 
     // Benim değilse (ya da hiç yoksa) → NotFoundException (404). İkisi dışarıya aynı görünür.
     Task<MyCargoDetailDto> GetMyCargoDetailAsync(int id);
+
+    // Faz 12.2: Genel Bakış kartları (aktif, dağıtımda, geciken, tamamlanan) + yakında gelecek 5 kargo
+    Task<MyCargoDashboardDto> GetDashboardAsync();
 }

@@ -1,0 +1,48 @@
+@* Müşteri kargo tablosu: Kargolarım listesi ve Genel Bakış ortak. Telefon/adres yok, sadece karşı tarafın adı. *@
+@using System.Globalization
+@model IReadOnlyList<MyCargoListItemDto>
+@{
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Takip No</th>
+                <th>Yön</th>
+                <th>Karşı taraf</th>
+                <th>Nereden → Nereye</th>
+                <th>Durum</th>
+                <th>Tahmini teslim</th>
+                <th class="text-end"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Kargo bulunamadı.</td></tr>
+            }
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td class="font-monospace">@c.TrackingNumber</td>
+                    <td><span class="badge @MyCargoDisplay.RoleBadgeClass(c.Role)">@MyCargoDisplay.RoleText(c.Role)</span></td>
+                    <td>@(c.Role == CargoPartyRole.Both ? "-" : c.CounterpartName)</td>
+                    <td>@c.OriginCity → @c.DestinationCity</td>
+                    <td><span class="badge @MyCargoDisplay.StatusBadgeClass(c.Status)">@c.Status.GetDisplayName()</span></td>
+                    <td>
+                        @c.EstimatedDeliveryDate.ToString("dd.MM.yyyy", tr)
+                        @if (c.IsDelayed)
+                        {
+                            <span class="badge text-bg-danger ms-1">Gecikmiş</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a asp-area="User" asp-controller="Cargo" asp-action="Detail" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

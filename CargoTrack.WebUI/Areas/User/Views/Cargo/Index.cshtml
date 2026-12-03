@@ -1,0 +1,36 @@
+@model PagedResult<MyCargoListItemDto>
+@{
+    var filter = ViewBag.Filter as MyCargoFilterDto ?? new MyCargoFilterDto();
+    ViewData["Title"] = filter.Completed ? "Geçmiş Gönderiler" : "Kargolarım";
+}
+
+<h2 class="mb-1">Kargolarım</h2>
+<p class="text-muted small">Gönderdiğiniz ve size gelen kargolar. Başka müşterilerin kargoları burada görünmez.</p>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(filter.Completed ? "" : "active")" asp-action="Index">Yoldakiler</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(filter.Completed ? "active" : "")" asp-action="Index" asp-route-completed="true">Tamamlananlar</a>
+    </li>
+</ul>
+
+<div class="card">
+    <partial name="_MyCargoTable" model="Model.Items" />
+
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+        <small class="text-muted">Toplam @Model.TotalCount kargo</small>
+        @if (Model.TotalPages > 1)
+        {
+            @* Ortak _Pager "completed" değerini taşımıyor → burada basit önceki/sonraki *@
+            <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-secondary @(Model.HasPrevious ? "" : "disabled")"
+                   asp-action="Index" asp-route-completed="@filter.Completed" asp-route-page="@(Model.Page - 1)">&laquo; Önceki</a>
+                <span class="btn btn-outline-secondary disabled">@Model.Page / @Model.TotalPages</span>
+                <a class="btn btn-outline-secondary @(Model.HasNext ? "" : "disabled")"
+                   asp-action="Index" asp-route-completed="@filter.Completed" asp-route-page="@(Model.Page + 1)">Sonraki &raquo;</a>
+            </div>
+        }
+    </div>
+</div>
