@@ -1,11 +1,114 @@
+@* Faz 12.3: Şube Genel Bakış. Kartlar ilgili ekrana götürür; sayılar şube filtresinden geçmiş kargolardan. *@
+@using System.Globalization
+@model BranchDashboardDto
 @{
     ViewData["Title"] = "Şube Paneli";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
 }
 
-<h2>Şube Paneli</h2>
-<p class="text-muted">Hoş geldin, @User.Identity?.Name. Bu sayfayı sadece <strong>Manager</strong> rolü görebilir.</p>
+<div class="d-flex justify-content-between align-items-center mb-1">
+    <h2 class="mb-0">Genel Bakış</h2>
+    <a asp-controller="Cargo" asp-action="Create" class="btn btn-primary">+ Kargo Kabul</a>
+</div>
+<p class="text-muted small"><code>@Model.BranchCode</code> @Model.BranchName · bugün kabul edilen: <strong>@Model.AcceptedToday</strong></p>
 
-<div class="card card-body" style="max-width: 500px;">
-    <div class="small text-muted">Bağlı olduğun şube (cookie'deki claim'den)</div>
-    <div class="fs-5"><code>@ViewBag.BranchCode</code> @ViewBag.BranchName</div>
+<h6 class="text-uppercase text-muted small mt-4 mb-2">Bekleyen işler</h6>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cargo" asp-action="Index" asp-route-status="@((int)CargoStatus.AtOriginBranch)" class="card card-body text-decoration-none h-100">
+            <div class="small text-muted">Sevk bekleyen</div>
+            <div class="fs-2 fw-bold">@Model.ToDispatch</div>
+            <div class="small text-muted">Şubede kabul edildi, TM'ye ya da varışa gönderilecek</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cargo" asp-action="Index" asp-route-status="@((int)CargoStatus.AtDestinationBranch)" class="card card-body text-decoration-none h-100">
+            <div class="small text-muted">Dağıtıma çıkacak</div>
+            <div class="fs-2 fw-bold">@Model.ReadyForDistribution</div>
+            <div class="small text-muted">Şubeye ulaştı, kuryeye verilecek</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cargo" asp-action="Distribution" class="card card-body text-decoration-none h-100 border-warning">
+            <div class="small text-muted">Dağıtımda</div>
+            <div class="fs-2 fw-bold text-warning">@Model.OutForDelivery</div>
+            <div class="small text-muted">Kuryede, teslim kodu bekleniyor</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cargo" asp-action="Problems" class="card card-body text-decoration-none h-100 @(Model.Problem > 0 ? "border-danger" : "")">
+            <div class="small text-muted">Sorunlu</div>
+            <div class="fs-2 fw-bold @(Model.Problem > 0 ? "text-danger" : "")">@Model.Problem</div>
+            <div class="small text-muted">Teslim edilemedi + iade sürecinde</div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-body h-100">
+            <div class="small text-muted">Şubeme gelen (yolda)</div>
+            <div class="fs-2 fw-bold">@Model.Incoming</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-body h-100 @(Model.Delayed > 0 ? "border-danger" : "")">
+            <div class="small text-muted">Geciken</div>
+            <div class="fs-2 fw-bold @(Model.Delayed > 0 ? "text-danger" : "")">@Model.Delayed</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold">En çok gecikenler</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Takip No</th>
+                    <th>Durum</th>
+                    <th>Çıkış → Varış</th>
+                    <th>Şu an</th>
+                    <th>Tahmini teslim</th>
+                    <th class="text-end"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.DelayedCargos.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Geciken kargo yok. 🎉</td></tr>
+                }
+                @foreach (var c in Model.DelayedCargos)
+                {
+                    var days = (DateTime.Today - c.EstimatedDeliveryDate.Date).Days;
+                    <tr>
+                        <td class="font-monospace">@c.TrackingNumber</td>
+                        <td><span class="badge text-bg-secondary">@c.Status.GetDisplayName()</span></td>
+                        <td><code>@c.OriginBranchCode</code> → <code>@c.DestinationBranchCode</code></td>
+                        <td>
+                            @if (c.CurrentLocation is null)
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                            else
+                            {
+                                <code>@c.CurrentLocation</code>
+                                @if (c.IsAtTransferCenter)
+                                {
+                                    <small class="text-muted">(TM)</small>
+                                }
+                            }
+                        </td>
+                        <td>
+                            @c.EstimatedDeliveryDate.ToString("dd.MM.yyyy", tr)
+                            <span class="badge text-bg-danger ms-1">@days gün</span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-controller="Cargo" asp-action="Detail" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

@@ -22,7 +22,7 @@ using System.Reflection;
 
 namespace CargoTrack.Business.Services.Concrete;
 
-public class CargoService : ICargoService
+public partial class CargoService : ICargoService
 {
     private const string TrackingNumberIndex = "IX_Cargos_TrackingNumber";
     private const int MaxSaveAttempts = 3;
@@ -281,26 +281,8 @@ public class CargoService : ICargoService
         // "Bugün" C#'ta hesaplanıp parametre olarak SQL'e gider (DB sunucusunun saatine değil TimeProvider'a güveniriz)
         var today = Now().Date;
 
-        return await query
-            .OrderByDescending(c => c.CreatedDate).ThenByDescending(c => c.Id)
-            .Select(c => new CargoListDto
-            {
-                Id = c.Id,
-                TrackingNumber = c.TrackingNumber,
-                Status = c.Status,
-                OriginBranchCode = c.OriginBranch.Code,
-                DestinationBranchCode = c.DestinationBranch.Code,
-                CurrentLocation = c.CurrentBranch != null ? c.CurrentBranch.Code
-                                : c.CurrentTransferCenter != null ? c.CurrentTransferCenter.Code
-                                : null,
-                IsAtTransferCenter = c.CurrentTransferCenterId != null,
-                EstimatedDeliveryDate = c.EstimatedDeliveryDate,
-                CreatedDate = c.CreatedDate,
-                // Saklanmaz, her sorguda hesaplanır (SQL'de CASE WHEN). Kural: IsDelayed(...) ile aynı.
-                IsDelayed = c.EstimatedDeliveryDate < today
-                            && c.Status != CargoStatus.Delivered
-                            && c.Status != CargoStatus.ReturnedToSender
-            })
+        // Satır projeksiyonu Genel Bakış ile ortak (CargoService.Dashboard.cs → ToListItems)
+        return await ToListItems(query.OrderByDescending(c => c.CreatedDate).ThenByDescending(c => c.Id), today)
             .ToPagedResultAsync(filter.Page);
     }
 

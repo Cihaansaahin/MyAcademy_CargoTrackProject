@@ -52,4 +52,9 @@ public interface ICargoService
 
     // Sorunlu kargolar: teslim edilemedi + iade sürecinde. Manager: şubesini ilgilendirenler; Admin: hepsi.
     Task<IReadOnlyList<ProblemCargoListItemDto>> GetProblemCargosAsync();
+
+    // ---- Faz 12.3: şube paneli ----
+
+    // Şube Genel Bakış: bekleyen işler, gelenler, gecikmeler (sadece şube personeli; şube filtresinden geçer).
+    Task<BranchDashboardDto> GetBranchDashboardAsync();
 }
