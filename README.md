@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/cover.png" alt="CargoTrack: şubeler arası kargo takibi, uçtan uca. Yönetim paneli ve mobil takip ekranı" width="100%">
+</p>
+
 # CargoTrack — Şubeler Arası Kurumsal Kargo Takip Sistemi
 
 CargoTrack, MyAcademy kapsamında geliştirilen bir **case çalışmasıdır**: şubeler ve transfer merkezleri üzerinden ilerleyen kurumsal bir kargo takip sistemi.
@@ -11,13 +15,14 @@ Ayrıca giriş yapmadan herkes **takip numarasıyla** kargosunun durumunu göreb
 1. [Teknolojiler](#teknolojiler)
 2. [Mimari](#mimari)
 3. [Özellikler](#özellikler)
-4. [Öne çıkan tasarım kararları](#öne-çıkan-tasarım-kararları)
-5. [Güvenlik](#güvenlik)
-6. [Kurulum](#kurulum)
-7. [Demo](#demo)
-8. [Testler](#testler)
-9. [Bilinen eksikler ve ileri adımlar](#bilinen-eksikler-ve-ileri-adımlar)
-10. [Lisans / not](#lisans--not)
+4. [Ekran görüntüleri](#ekran-görüntüleri)
+5. [Öne çıkan tasarım kararları](#öne-çıkan-tasarım-kararları)
+6. [Güvenlik](#güvenlik)
+7. [Kurulum](#kurulum)
+8. [Demo](#demo)
+9. [Testler](#testler)
+10. [Bilinen eksikler ve ileri adımlar](#bilinen-eksikler-ve-ileri-adımlar)
+11. [Lisans / not](#lisans--not)
 
 ---
 
@@ -112,6 +117,99 @@ CargoTrack.slnx
 
 **Herkes** (girişsiz)
 - `/takip` ve `/takip/{takipNo}`: durum, hareket geçmişi, maskeli gönderici / alıcı adı. Kabul fişindeki QR bu adrese gider.
+
+**Arayüz**
+- Paneller ve herkese açık sayfalar aynı tasarım şablonunun renklerini, yazı tipini (Hanken Grotesk) ve ikonlarını (Material Symbols) kullanır.
+- Durum renkleri tek kaynaktan gelir ([`CargoStatusPalette`](CargoTrack.WebUI/Extensions/CargoStatusPalette.cs)): grafikler, kartlar ve rozetler aynı paleti kullanır.
+- Durum rozetleri tek tiptir (`<status-badge>` TagHelper'ı) ve inline stil kullanmaz.
+
+## Ekran görüntüleri
+
+Görüntüler demo verisiyle alındı; kişi, adres ve telefonlar uydurmadır. Büyütmek için resme tıkla.
+
+### Herkese açık takip
+
+<a href="docs/images/screenshots/public-tracking.png"><img src="docs/images/screenshots/public-tracking.png" alt="Giriş yapmadan takip: durum, hareket geçmişi ve maskeli gönderici / alıcı adı." width="800"></a>
+
+<sub>Giriş yapmadan takip: durum, hareket geçmişi ve maskeli gönderici / alıcı adı.</sub>
+
+### Yönetici paneli
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/admin-dashboard.png"><img src="docs/images/screenshots/admin-dashboard.png" alt="Genel Bakış: sistem geneli kartlar, 7 günlük kabul / teslim grafiği, durum dağılımı ve en yoğun şubeler." width="400"></a><br>
+      <sub>Genel Bakış: sistem geneli kartlar, 7 günlük kabul / teslim grafiği, durum dağılımı ve en yoğun şubeler.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/admin-reports.png"><img src="docs/images/screenshots/admin-reports.png" alt="Şube hacmi ve başarı oranı raporu: işlem sayısı, günlük ortalama ve deneme bazlı başarı." width="400"></a><br>
+      <sub>Şube hacmi ve başarı oranı raporu: işlem sayısı, günlük ortalama ve deneme bazlı başarı.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/admin-audit-diff.png"><img src="docs/images/screenshots/admin-audit-diff.png" alt="İşlem kaydı detayı: alanların eski ve yeni değerleri, değişen alan vurgulu." width="400"></a><br>
+      <sub>İşlem kaydı detayı: alanların eski ve yeni değerleri, değişen alan vurgulu.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/admin-price-rules.png"><img src="docs/images/screenshots/admin-price-rules.png" alt="Fiyat kuralları: tarife ve ek hizmet ücretleri; değişiklik sadece yeni kargoları etkiler." width="400"></a><br>
+      <sub>Fiyat kuralları: tarife ve ek hizmet ücretleri; değişiklik sadece yeni kargoları etkiler.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/admin-users.png"><img src="docs/images/screenshots/admin-users.png" alt="Kullanıcılar: rol bağlı kayıttan gelir (personel → Manager, müşteri → User), ekrandan atanmaz." width="400"></a><br>
+      <sub>Kullanıcılar: rol bağlı kayıttan gelir (personel → Manager, müşteri → User), ekrandan atanmaz.</sub>
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
+### Şube paneli
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/manager-cargo-create.png"><img src="docs/images/screenshots/manager-cargo-create.png" alt="Kargo kabul: müşteriyi telefonla bul, fiyat teklifini gör, kabul et." width="400"></a><br>
+      <sub>Kargo kabul: müşteriyi telefonla bul, fiyat teklifini gör, kabul et.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/manager-receipt-qr.png"><img src="docs/images/screenshots/manager-receipt-qr.png" alt="Kabul fişi: takip numarası ve girişsiz takibe götüren QR kod." width="400"></a><br>
+      <sub>Kabul fişi: takip numarası ve girişsiz takibe götüren QR kod.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/manager-cargo-detail.png"><img src="docs/images/screenshots/manager-cargo-detail.png" alt="Kargo detayı: durum değiştirme ve hareket geçmişi; personel sadece kendi şubesinin kargolarını görür." width="400"></a><br>
+      <sub>Kargo detayı: durum değiştirme ve hareket geçmişi; personel sadece kendi şubesinin kargolarını görür.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/screenshots/manager-distribution.png"><img src="docs/images/screenshots/manager-distribution.png" alt="Dağıtım listesi: dağıtımdaki kargolar, kodla teslim ve başarısız deneme bildirimi." width="400"></a><br>
+      <sub>Dağıtım listesi: dağıtımdaki kargolar, kodla teslim ve başarısız deneme bildirimi.</sub>
+    </td>
+  </tr>
+</table>
+
+### Müşteri paneli
+
+<a href="docs/images/screenshots/user-dashboard.png"><img src="docs/images/screenshots/user-dashboard.png" alt="Müşteri genel bakış: gönderdiğim ve bana gelen kargoların özeti, yakında gelecek kargolar." width="800"></a>
+
+<sub>Müşteri genel bakış: gönderdiğim ve bana gelen kargoların özeti, yakında gelecek kargolar.</sub>
+
+### Mobil
+
+<table>
+  <tr>
+    <td align="center" valign="top">
+      <a href="docs/images/screenshots/mobile-menu.png"><img src="docs/images/screenshots/mobile-menu.png" alt="Mobilde şube paneli menüsü" width="260"></a><br>
+      <sub>Mobilde panel menüsü açılır kenar çubuğuna dönüşür.</sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="docs/images/screenshots/mobile-tracking.png"><img src="docs/images/screenshots/mobile-tracking.png" alt="Mobilde girişsiz kargo takibi" width="260"></a><br>
+      <sub>Girişsiz takip telefonda da okunaklı.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -371,8 +469,8 @@ dotnet test
 | Proje | Test sayısı | Kapsam |
 |---|---|---|
 | `CargoTrack.Business.Tests` | 286 | Fiyat, SLA, takip numarası, durum makinesi, hareket kuralları, teslim kodu ve deneme sınırları, maskeleme, QR, rapor ve dashboard hesapları, audit farkı, müşteri rolü, demo zaman çizelgesi (haftanın her günü), fiyat kuralları (tarife doğrulama, ekspres ≥ standart), kullanıcı koruma kuralları (kendi hesabı, son yönetici, kilit, şifre tekrarı) |
-| `CargoTrack.WebUI.Tests` | 20 | Güvenlik bekçileri: alan / rol kilidi, anti-forgery, AllowAnonymous izin listesi, rate limit politikaları, güvenlik başlıkları ve CSP |
-| **Toplam** | **306** | |
+| `CargoTrack.WebUI.Tests` | 72 | Güvenlik bekçileri: alan / rol kilidi, anti-forgery, AllowAnonymous izin listesi, rate limit politikaları, güvenlik başlıkları ve CSP; durum paleti, `status.css` ve durum rozeti TagHelper'ı |
+| **Toplam** | **358** | |
 
 Sayılar `[Theory]` satırlarını da içerir. Testler DB gerektirmez.
 
