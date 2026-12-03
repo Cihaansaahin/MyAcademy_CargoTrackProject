@@ -1,0 +1,243 @@
+@using CargoTrack.WebUI.Controllers
+@using CargoTrack.Entity.Enums
+@using CargoTrack.WebUI.Extensions
+@model PublicTrackingViewModel
+@{
+    var r = Model.Result!;
+    ViewData["Title"] = r.TrackingNumber;
+    ViewData["ActiveMenu"] = "tracking";
+    Layout = "_PublicLayout";
+
+    var isReturn = TrackingDisplay.IsReturn(r.Status);
+    var isFinal = r.Status is CargoStatus.Delivered or CargoStatus.ReturnedToSender;
+}
+@* Case şablonu: cargo details.html. Her alan PublicTrackingDto'dan (beyaz liste) gelir;
+   bu sayfa kişisel veriye ULAŞAMAZ, çünkü model onu hiç taşımıyor. *@
+
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg text-primary-container mb-2">Gönderi Detayları</h1>
+        <p class="text-on-surface-variant font-body-md">Gönderinizin güncel durumunu ve hareket geçmişini inceleyin.</p>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto no-print">
+        <button type="button" onclick="window.print()"
+                class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-surface-container-high text-primary-container border border-primary-container/20 px-4 py-2.5 rounded-lg font-semibold hover:bg-surface-container-highest transition-colors">
+            <span class="material-symbols-outlined">print</span>
+            Kargo Detayını Yazdır
+        </button>
+        <a asp-route="@TrackingController.SearchRoute"
+           class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-secondary-container text-on-secondary px-6 py-2.5 rounded-lg font-semibold hover:bg-opacity-90 transition-colors shadow-sm">
+            <span class="material-symbols-outlined">search</span>
+            Yeni Kargo Sorgula
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Sol: özet -->
+    <div class="lg:col-span-8 flex flex-col gap-6">
+
+        <!-- Takip kartı -->
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30 p-6 flex flex-col md:flex-row gap-8">
+            <div class="flex-1 border-r-0 md:border-r border-outline-variant/30 pr-0 md:pr-6">
+                <div class="mb-6">
+                    <p class="font-label-caps text-label-caps text-outline mb-1 uppercase">Takip Numarası</p>
+                    <h2 class="font-headline-md text-headline-md text-primary-container">@r.TrackingNumber</h2>
+                </div>
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <span class="inline-flex items-center gap-1.5 @TrackingDisplay.BadgeClass(r.Status) px-3 py-1 rounded-full font-status-label text-status-label">
+                        <span class="material-symbols-outlined text-[16px]">@TrackingDisplay.Icon(r.Status)</span>
+                        @r.Status.GetDisplayName()
+                    </span>
+                    @if (r.IsDelayed)
+                    {
+                        <span class="inline-flex items-center gap-1.5 bg-error-container text-on-error-container px-3 py-1 rounded-full font-status-label text-status-label">
+                            <span class="material-symbols-outlined text-[16px]">schedule</span>
+                            Gecikmede
+                        </span>
+                    }
+                </div>
+                <div class="flex gap-8">
+                    <div>
+                        <p class="text-sm text-outline mb-1">Gönderim Tarihi</p>
+                        <p class="font-semibold text-on-background">@TrackingDisplay.LongDate(r.AcceptedDate)</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-outline mb-1">@(r.DeliveredDate is null ? "Tahmini Varış" : "Teslim Tarihi")</p>
+                        <p class="font-semibold text-on-background">@TrackingDisplay.LongDate(r.DeliveredDate ?? r.EstimatedDeliveryDate)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Yolculuk: çıkış → varış (şubelerin il/ilçesi, müşterinin adresi DEĞİL) -->
+            <div class="flex-1 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-2">
+                    <div class="flex flex-col items-center text-center">
+                        <div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center mb-2 text-primary-container">
+                            <span class="material-symbols-outlined filled-icon text-[18px]">location_on</span>
+                        </div>
+                        <span class="font-semibold text-on-background">@r.Origin.City</span>
+                        <span class="text-xs text-outline">@r.Origin.District</span>
+                    </div>
+                    <div class="flex-grow flex items-center px-2">
+                        <div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+                        <div class="flex-grow h-px bg-outline-variant relative">
+                            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-surface-container-lowest px-2">
+                                <span class="material-symbols-outlined filled-icon text-secondary-container">@TrackingDisplay.Icon(r.Status)</span>
+                            </div>
+                        </div>
+                        <div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+                    </div>
+                    <div class="flex flex-col items-center text-center">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-outline flex items-center justify-center mb-2">
+                            <span class="material-symbols-outlined text-[18px]">flag</span>
+                        </div>
+                        <span class="font-semibold text-on-background">@r.Destination.City</span>
+                        <span class="text-xs text-outline">@r.Destination.District</span>
+                    </div>
+                </div>
+                @if (r.CurrentLocation is not null)
+                {
+                    <p class="text-sm text-on-surface-variant text-center mt-2">Şu an: <strong>@r.CurrentLocation</strong></p>
+                }
+            </div>
+        </div>
+
+        <!-- Gönderici / alıcı: MASKELİ ad + şubenin il/ilçesi -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30 p-5 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+                    <span class="material-symbols-outlined">person</span>
+                </div>
+                <div>
+                    <p class="font-label-caps text-label-caps text-outline mb-1 uppercase">Gönderici</p>
+                    <p class="font-semibold text-on-background">@r.SenderMaskedName</p>
+                    <p class="text-sm text-on-surface-variant">@r.Origin.City / @r.Origin.District</p>
+                </div>
+            </div>
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30 p-5 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+                    <span class="material-symbols-outlined">person</span>
+                </div>
+                <div>
+                    <p class="font-label-caps text-label-caps text-outline mb-1 uppercase">Alıcı</p>
+                    <p class="font-semibold text-on-background">@r.ReceiverMaskedName</p>
+                    <p class="text-sm text-on-surface-variant">@r.Destination.City / @r.Destination.District</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kargo bilgileri -->
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30 p-6">
+            <h3 class="font-headline-md text-xl text-primary-container mb-4">Kargo Bilgileri</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-surface rounded-lg p-4">
+                    <p class="text-sm text-outline mb-1">Ağırlık</p>
+                    <p class="font-semibold text-on-background">@r.Weight.ToString("0.##") kg</p>
+                </div>
+                <div class="bg-surface rounded-lg p-4">
+                    <p class="text-sm text-outline mb-1">Gönderi Tipi</p>
+                    <p class="font-semibold text-on-background">@r.DeliveryType.GetDisplayName()</p>
+                </div>
+                <div class="bg-surface rounded-lg p-4">
+                    <p class="text-sm text-outline mb-1">Çıkış Şubesi</p>
+                    <p class="font-semibold text-on-background">@r.Origin.BranchName</p>
+                </div>
+                <div class="bg-surface rounded-lg p-4">
+                    <p class="text-sm text-outline mb-1">Varış Şubesi</p>
+                    <p class="font-semibold text-on-background">@r.Destination.BranchName</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Durum bandı -->
+        @if (r.Status == CargoStatus.Delivered)
+        {
+            <div class="bg-[#2e7d32] rounded-xl shadow-sm p-6 text-white flex items-center gap-3">
+                <span class="material-symbols-outlined text-[28px]">check_circle</span>
+                <h3 class="font-headline-md text-2xl font-bold">Teslim edildi: @TrackingDisplay.LongDate(r.DeliveredDate ?? r.EstimatedDeliveryDate)</h3>
+            </div>
+        }
+        else if (isReturn)
+        {
+            <div class="bg-error-container rounded-xl shadow-sm p-6 text-on-error-container">
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="material-symbols-outlined text-[28px]">assignment_return</span>
+                    <h3 class="font-headline-md text-2xl font-bold">@r.Status.GetDisplayName()</h3>
+                </div>
+                <p class="ml-10">Gönderi alıcıya teslim edilemediği için göndericiye iade @(r.Status == CargoStatus.ReturnedToSender ? "edildi" : "ediliyor").</p>
+            </div>
+        }
+        else
+        {
+            <div class="bg-primary-container rounded-xl shadow-sm p-6 text-on-primary">
+                <div class="flex items-center gap-3 mb-6">
+                    <span class="material-symbols-outlined text-[28px]">schedule</span>
+                    <h3 class="font-headline-md text-2xl font-bold">Tahmini Teslimat: @TrackingDisplay.LongDate(r.EstimatedDeliveryDate)</h3>
+                </div>
+                <div class="relative w-full h-3 progress-bar-bg rounded-full overflow-hidden mb-2">
+                    <div class="absolute top-0 left-0 h-full progress-bar-fill rounded-full" style="width: @(TrackingDisplay.Progress(r.Status))%;"></div>
+                </div>
+                <div class="flex justify-between text-xs text-primary-fixed-dim">
+                    <span>Gönderi Kabul</span>
+                    <span>Teslimat</span>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Sağ: hareketler (durum + yer + zaman; açıklama ve personel YOK) -->
+    <div class="lg:col-span-4">
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30 p-6 h-full">
+            <div class="flex items-center gap-2 mb-6 pb-4 border-b border-outline-variant/30">
+                <span class="material-symbols-outlined text-primary-container">history</span>
+                <h3 class="font-headline-md text-xl text-primary-container">Kargo Hareketleri</h3>
+            </div>
+            <div class="relative">
+                @for (var i = 0; i < r.Events.Count; i++)
+                {
+                    var e = r.Events[i];
+                    var isCurrent = i == r.Events.Count - 1;   // en son hareket = şu anki durum
+
+                    <div class="timeline-item relative pb-8 pl-10">
+                        @* Dikey çizgi; listenin son elemanında CSS gizler (.timeline-item:last-child) *@
+                        <div class="timeline-line"></div>
+                        @if (isCurrent && !isFinal)
+                        {
+                            <div class="absolute left-0 top-0 w-6 h-6 rounded-full bg-secondary-container text-white flex items-center justify-center z-10 ring-4 ring-white">
+                                <span class="material-symbols-outlined text-[14px]">@TrackingDisplay.Icon(e.Status)</span>
+                            </div>
+                            <p class="font-semibold text-secondary-container mb-1">@e.Status.GetDisplayName()</p>
+                        }
+                        else
+                        {
+                            <div class="absolute left-0 top-0 w-6 h-6 rounded-full @(TrackingDisplay.IsReturn(e.Status) || e.Status == CargoStatus.DeliveryFailed ? "bg-error" : "bg-green-500") text-white flex items-center justify-center z-10 ring-4 ring-white">
+                                <span class="material-symbols-outlined text-[14px] font-bold">check</span>
+                            </div>
+                            <p class="font-semibold text-on-background mb-1">@e.Status.GetDisplayName()</p>
+                        }
+                        <div class="flex items-center gap-1 text-sm text-outline">
+                            <span class="material-symbols-outlined text-[16px]">location_on</span>
+                            @(e.Location ?? "-") • @TrackingDisplay.ShortDateTime(e.Date)
+                        </div>
+                    </div>
+                }
+
+                @if (!isFinal && !isReturn)
+                {
+                    @* Henüz olmamış son adım: gri, boş daire (şablondaki gibi) *@
+                    <div class="timeline-item relative pl-10">
+                        <div class="absolute left-0 top-1 w-6 h-6 rounded-full border-2 border-outline-variant bg-white z-10"></div>
+                        <p class="font-semibold text-outline mb-1">Teslim edildi</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/recent-tracking.js" asp-append-version="true"></script>
+    @* Json.Serialize: numarayı JS'e güvenli (kaçışlı) yazar. Zaten biçim kontrollü ama alışkanlık. *@
+    <script>RecentTracking.add(@Json.Serialize(r.TrackingNumber));</script>
+}

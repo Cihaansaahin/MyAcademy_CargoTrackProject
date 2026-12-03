@@ -1,0 +1,68 @@
+@using CargoTrack.WebUI.Controllers
+@using CargoTrack.Entity.Common
+@{
+    // Giriş yapmışsa paneline dönebilsin (rolüne göre; _LoginPartial ile aynı kural)
+    var panelArea = User.Identity?.IsAuthenticated != true ? null
+                  : User.IsInRole(RoleNames.Admin) ? "Admin"
+                  : User.IsInRole(RoleNames.Manager) ? "Manager"
+                  : User.IsInRole(RoleNames.User) ? "User"
+                  : null;
+    var activeMenu = ViewData["ActiveMenu"] as string;   // "home" | "tracking"
+
+    string MenuClass(string key) => key == activeMenu
+        ? "text-secondary font-bold border-b-2 border-secondary pb-1 py-2"
+        : "text-on-surface-variant hover:text-primary transition-colors py-2";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CargoTrack</title>
+
+    @* Case şablonu Tailwind'i CDN'den "Play" sürümüyle yüklüyor: geliştirme/demo için uygun.
+       Canlı ortamda Tailwind CLI ile derlenmiş tek bir CSS dosyası kullanılmalı (CDN'in kendi uyarısı). *@
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="~/js/tailwind.config.js" asp-append-version="true"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+</head>
+<body class="min-h-screen flex flex-col">
+    <header class="bg-surface border-b border-outline-variant shadow-sm z-50 no-print">
+        <div class="flex justify-between items-center px-gutter py-4 max-w-container-max-width mx-auto w-full gap-4">
+            <a class="flex items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                <span class="material-symbols-outlined filled-icon text-primary text-3xl">local_shipping</span>
+                <span class="font-headline-md text-headline-md font-bold text-on-background">CargoTrack</span>
+            </a>
+            <nav class="flex gap-6 items-center">
+                <a class="@MenuClass("home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                <a class="@MenuClass("tracking")" asp-route="@TrackingController.SearchRoute">Kargo Takip</a>
+            </nav>
+            @if (panelArea is not null)
+            {
+                <a class="bg-primary-container text-on-primary px-6 py-2 rounded-lg font-semibold hover:bg-primary transition-colors"
+                   asp-area="@panelArea" asp-controller="Dashboard" asp-action="Index">Panelim</a>
+            }
+            else
+            {
+                <a class="bg-primary-container text-on-primary px-6 py-2 rounded-lg font-semibold hover:bg-primary transition-colors"
+                   asp-area="" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+            }
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-container-max-width mx-auto px-margin-mobile md:px-gutter py-8 md:py-12">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-primary-container text-on-primary-container py-8 px-gutter w-full mt-auto no-print">
+        <div class="max-w-container-max-width mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="font-headline-md text-headline-md font-bold text-surface-bright">CargoTrack</div>
+            <div class="text-sm opacity-80">© 2026 CargoTrack Lojistik A.Ş. Tüm hakları saklıdır.</div>
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

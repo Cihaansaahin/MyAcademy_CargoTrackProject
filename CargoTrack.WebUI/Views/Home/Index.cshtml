@@ -1,8 +1,16 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    ViewData["ActiveMenu"] = "home";
+    Layout = "_PublicLayout";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="text-center mb-stack-lg">
+    <span class="material-symbols-outlined filled-icon text-secondary-container text-[64px]">local_shipping</span>
+    <h1 class="font-headline-xl text-headline-xl text-on-background mb-4">Gönderiniz nerede?</h1>
+    <p class="font-body-lg text-body-lg text-on-surface-variant">
+        Takip numaranızla, giriş yapmadan kargonuzun güncel durumunu ve hareketlerini görün.
+    </p>
 </div>
+
+@* Arama kartı takip sayfasıyla ortak; form /takip'e gider *@
+<partial name="~/Views/Tracking/_TrackingSearchCard.cshtml" model="(string?)null" />

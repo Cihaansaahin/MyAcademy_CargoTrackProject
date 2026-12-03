@@ -1,0 +1,25 @@
+@using CargoTrack.WebUI.Controllers
+@model string?
+@* Takip formu (case index.html'deki arama kartı). Takip sayfası ve ana sayfa kullanır.
+   GET: sonuç linki paylaşılabilir (/takip?no=...). Model = kullanıcının yazdığı numara (forma geri basılır). *@
+<div class="bg-white rounded-lg shadow-sm border border-outline-variant p-6 md:p-8 max-w-3xl mx-auto relative overflow-hidden">
+    <div class="absolute -right-16 -top-16 opacity-5 pointer-events-none">
+        <span class="material-symbols-outlined text-[200px] text-primary">local_shipping</span>
+    </div>
+    <div class="flex items-center gap-3 mb-6 relative z-10">
+        <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined">inventory_2</span>
+        </div>
+        <h2 class="font-headline-md text-headline-md text-on-background">Kargo Takip Numarası</h2>
+    </div>
+    <form method="get" asp-route="@TrackingController.SearchRoute" class="flex flex-col md:flex-row gap-4 relative z-10">
+        <input name="no" value="@Model" type="text" maxlength="30" autocomplete="off" required
+               placeholder="Örn: MYC-2026-849251"
+               class="flex-grow border border-outline-variant rounded px-4 py-3 font-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-surface-bright placeholder:text-outline h-[48px]" />
+        <button type="submit"
+                class="bg-secondary-container text-on-primary px-8 py-3 rounded font-semibold flex items-center justify-center gap-2 hover:bg-opacity-90 h-[48px] whitespace-nowrap shadow-sm hover:shadow-md">
+            <span class="material-symbols-outlined text-sm font-bold">search</span>
+            Gönderiyi Sorgula
+        </button>
+    </form>
+</div>
