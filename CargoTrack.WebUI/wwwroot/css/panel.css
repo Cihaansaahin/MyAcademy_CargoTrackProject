@@ -535,20 +535,6 @@ a.card:hover {
     box-shadow: none;
 }
 
-.panel-sidebar .nav-link.disabled {
-    color: #7f93b3;
-}
-
-.panel-soon {
-    margin-left: auto;
-    padding: 0 0.45rem;
-    border: 1px solid rgba(127, 147, 179, 0.5);
-    border-radius: 9999px;
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
 /* --- Alttaki kullanıcı kutusu --- */
 .panel-user {
     margin-top: auto;
@@ -581,13 +567,13 @@ a.card:hover {
     min-width: 0;
 }
 
+/* Faz 16: e-posta "kadikoy.mudur@cargotrac…" diye kesilmesin; dar kutuda @'dan önce satır atlar (layout'taki <wbr>) */
 .panel-user-name {
-    overflow: hidden;
     color: #fff;
     font-size: 0.85rem;
     font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .panel-user-role {

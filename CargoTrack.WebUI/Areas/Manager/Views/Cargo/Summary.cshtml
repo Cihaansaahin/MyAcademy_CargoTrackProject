@@ -18,7 +18,8 @@
                 <div class="text-muted small">Takip numarası</div>
                 <div class="fs-3 fw-bold font-monospace">@Model.TrackingNumber</div>
                 <div class="small text-muted mt-1">
-                    Girişsiz takip: <a href="@ViewBag.TrackingUrl" target="_blank" rel="noopener">@ViewBag.TrackingUrl</a>
+                    @* Faz 16: uzun mutlak adres (geliştirmede "https://localhost:7299/...") metin olarak yazılmaz; QR ve link aynı adresi taşır *@
+                    Girişsiz takip: QR kodu okutun ya da <a href="@ViewBag.TrackingUrl" target="_blank" rel="noopener">takip sayfasını açın</a>.
                 </div>
             </div>
             @* QR'ın içinde SADECE takip linki var (kişisel veri yok). Data URI: dosya yazılmaz, ayrı istek yok. *@

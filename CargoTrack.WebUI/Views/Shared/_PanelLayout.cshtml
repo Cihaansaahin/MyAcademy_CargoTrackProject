@@ -9,6 +9,10 @@
         "User" => "Müşteri Paneli",
         _ => "Panel"
     };
+    var userName = User.Identity?.Name ?? "";
+    var at = userName.IndexOf('@');
+    var userLocal = at > 0 ? userName[..at] : userName;
+    var userDomain = at > 0 ? userName[at..] : "";
     var roleLabel = User.IsInRole(RoleNames.Admin) ? "Yönetici"
                   : User.IsInRole(RoleNames.Manager) ? "Şube personeli"
                   : User.IsInRole(RoleNames.User) ? "Müşteri"
@@ -71,7 +75,8 @@
                         <div class="panel-user-info">
                             <span class="panel-user-avatar material-symbols-outlined" aria-hidden="true">person</span>
                             <div class="panel-user-text">
-                                <span class="panel-user-name" title="@User.Identity?.Name">@User.Identity?.Name</span>
+                                @* Faz 16: e-posta @'dan bölünebilsin (<wbr> = "gerekirse burada satır atla") *@
+                                <span class="panel-user-name">@userLocal<wbr />@userDomain</span>
                                 <span class="panel-user-role">@roleLabel</span>
                             </div>
                         </div>
