@@ -7,5 +7,6 @@
   <Project Path="CargoTrack.DataAccess/CargoTrack.DataAccess.csproj" />
   <Project Path="CargoTrack.DTO/CargoTrack.DTO.csproj" />
   <Project Path="CargoTrack.Entity/CargoTrack.Entity.csproj" />
+  <Project Path="CargoTrack.WebUI.Tests/CargoTrack.WebUI.Tests.csproj" />
   <Project Path="CargoTrack.WebUI/CargoTrack.WebUI.csproj" />
 </Solution>
