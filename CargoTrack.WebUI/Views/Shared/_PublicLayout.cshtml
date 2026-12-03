@@ -35,20 +35,56 @@
                 <span class="material-symbols-outlined filled-icon text-primary text-3xl">local_shipping</span>
                 <span class="font-headline-md text-headline-md font-bold text-on-background">CargoTrack</span>
             </a>
-            <nav class="flex gap-6 items-center">
+            @* Masaüstü (≥ 768 px): şablondaki gibi yatay menü + buton *@
+            <nav class="hidden md:flex gap-6 items-center" aria-label="Ana menü">
                 <a class="@MenuClass("home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                 <a class="@MenuClass("tracking")" asp-route="@TrackingController.SearchRoute">Kargo Takip</a>
             </nav>
             @if (panelArea is not null)
             {
-                <a class="bg-primary-container text-on-primary px-6 py-2 rounded-lg font-semibold hover:bg-primary transition-colors"
+                <a class="hidden md:inline-block bg-primary-container text-on-primary px-6 py-2 rounded-lg font-semibold hover:bg-primary transition-colors"
                    asp-area="@panelArea" asp-controller="Dashboard" asp-action="Index">Panelim</a>
             }
             else
             {
-                <a class="bg-primary-container text-on-primary px-6 py-2 rounded-lg font-semibold hover:bg-primary transition-colors"
+                <a class="hidden md:inline-block bg-primary-container text-on-primary px-6 py-2 rounded-lg font-semibold hover:bg-primary transition-colors"
                    asp-area="" asp-controller="Account" asp-action="Login">Giriş Yap</a>
             }
+
+            @* Faz 15.3 — Mobil (< 768 px): ☰ menü. <details>/<summary> tarayıcının kendi aç-kapa bileşeni:
+               JS gerektirmez (bu layout'ta Bootstrap JS yok, CSP'ye de inline script eklenmez), klavyeyle
+               Enter/Space ile açılır, ekran okuyucu açık/kapalı durumunu kendisi bildirir. *@
+            <details class="mobile-menu md:hidden relative group">
+                <summary class="w-11 h-11 flex items-center justify-center rounded-lg border border-outline-variant text-on-background cursor-pointer hover:bg-surface-container-low focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-container"
+                         aria-label="Menüyü aç/kapat">
+                    <span class="material-symbols-outlined group-open:hidden" aria-hidden="true">menu</span>
+                    <span class="material-symbols-outlined hidden group-open:inline" aria-hidden="true">close</span>
+                </summary>
+                <nav class="absolute right-0 top-full mt-2 w-60 bg-white rounded-xl border border-outline-variant shadow-lg p-2 flex flex-col gap-1 z-50" aria-label="Mobil menü">
+                    <a class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-surface-container-low @(activeMenu == "home" ? "text-secondary font-bold" : "text-on-background")"
+                       asp-area="" asp-controller="Home" asp-action="Index">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>Ana Sayfa
+                    </a>
+                    <a class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-surface-container-low @(activeMenu == "tracking" ? "text-secondary font-bold" : "text-on-background")"
+                       asp-route="@TrackingController.SearchRoute">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>Kargo Takip
+                    </a>
+                    @if (panelArea is not null)
+                    {
+                        <a class="flex items-center justify-center gap-2 mt-1 bg-primary-container text-on-primary px-4 py-2.5 rounded-lg font-semibold hover:bg-primary transition-colors"
+                           asp-area="@panelArea" asp-controller="Dashboard" asp-action="Index">
+                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>Panelim
+                        </a>
+                    }
+                    else
+                    {
+                        <a class="flex items-center justify-center gap-2 mt-1 bg-primary-container text-on-primary px-4 py-2.5 rounded-lg font-semibold hover:bg-primary transition-colors"
+                           asp-area="" asp-controller="Account" asp-action="Login">
+                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>Giriş Yap
+                        </a>
+                    }
+                </nav>
+            </details>
         </div>
     </header>
 

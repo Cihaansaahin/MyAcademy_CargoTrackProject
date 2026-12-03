@@ -1,9 +1,22 @@
-@* Menüyü gizlemek güvenlik değil, kolaylıktır. Asıl kilit: UserBaseController + serviste müşteri filtresi *@
-<h6 class="text-uppercase text-muted small px-3 mb-2">Hesabım</h6>
-<nav class="nav flex-column">
-    <a class="nav-link" asp-area="User" asp-controller="Dashboard" asp-action="Index">Genel Bakış</a>
-    <a class="nav-link" asp-area="User" asp-controller="Cargo" asp-action="Index">Kargolarım</a>
-    <a class="nav-link" asp-area="User" asp-controller="Cargo" asp-action="Index" asp-route-completed="true">Geçmiş Gönderiler</a>
-    <span class="nav-link disabled">Kargo Gönder <small>(yakında)</small></span>
-    <span class="nav-link disabled">Adreslerim <small>(yakında)</small></span>
+@* Menüyü gizlemek güvenlik değil, kolaylıktır. Asıl kilit: UserBaseController + serviste müşteri filtresi
+   Faz 15.3: panel-nav → içinde bulunulan sayfanın öğesi sunucuda "active" + aria-current="page" alır (TagHelpers/PanelNavTagHelper).
+   panel-nav-actions: aynı controller'ı paylaşan öğeleri ayırır; yoksa controller'ın her sayfası o öğeyi işaretler. *@
+<p class="panel-nav-heading" id="panelNavHeading">Hesabım</p>
+<nav class="nav flex-column panel-nav" aria-labelledby="panelNavHeading">
+    <a class="nav-link" asp-area="User" asp-controller="Dashboard" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">dashboard</span><span>Genel Bakış</span>
+    </a>
+    <a class="nav-link" asp-area="User" asp-controller="Cargo" asp-action="Index" panel-nav-actions="Index,Detail" panel-nav-query="completed!=true" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span><span>Kargolarım</span>
+    </a>
+    <a class="nav-link" asp-area="User" asp-controller="Cargo" asp-action="Index" asp-route-completed="true" panel-nav-actions="Index" panel-nav-query="completed=true" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">inventory</span><span>Geçmiş Gönderiler</span>
+    </a>
+    @* Henüz olmayan özellikler: link değil, tıklanamaz *@
+    <span class="nav-link disabled" aria-disabled="true">
+        <span class="material-symbols-outlined" aria-hidden="true">send</span><span>Kargo Gönder</span><span class="panel-soon">yakında</span>
+    </span>
+    <span class="nav-link disabled" aria-disabled="true">
+        <span class="material-symbols-outlined" aria-hidden="true">home_pin</span><span>Adreslerim</span><span class="panel-soon">yakında</span>
+    </span>
 </nav>

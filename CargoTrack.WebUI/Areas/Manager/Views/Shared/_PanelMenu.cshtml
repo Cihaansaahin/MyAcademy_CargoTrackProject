@@ -1,9 +1,21 @@
-@* Menüyü gizlemek güvenlik değil, kolaylıktır. Asıl kilit: ManagerBaseController *@
-<h6 class="text-uppercase text-muted small px-3 mb-2">Şube İşlemleri</h6>
-<nav class="nav flex-column">
-    <a class="nav-link" asp-area="Manager" asp-controller="Dashboard" asp-action="Index">Genel Bakış</a>
-    <a class="nav-link" asp-area="Manager" asp-controller="Cargo" asp-action="Index">Şube Kargoları</a>
-    <a class="nav-link" asp-area="Manager" asp-controller="Cargo" asp-action="Create">Kargo Kabul</a>
-    <a class="nav-link" asp-area="Manager" asp-controller="Cargo" asp-action="Distribution">Dağıtım Listesi</a>
-    <a class="nav-link" asp-area="Manager" asp-controller="Cargo" asp-action="Problems">Sorunlu Kargolar</a>
+@* Menüyü gizlemek güvenlik değil, kolaylıktır. Asıl kilit: ManagerBaseController
+   Faz 15.3: panel-nav → içinde bulunulan sayfanın öğesi sunucuda "active" + aria-current="page" alır (TagHelpers/PanelNavTagHelper).
+   panel-nav-actions: aynı controller'ı paylaşan öğeleri ayırır; yoksa controller'ın her sayfası o öğeyi işaretler. *@
+<p class="panel-nav-heading" id="panelNavHeading">Şube İşlemleri</p>
+<nav class="nav flex-column panel-nav" aria-labelledby="panelNavHeading">
+    <a class="nav-link" asp-area="Manager" asp-controller="Dashboard" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">dashboard</span><span>Genel Bakış</span>
+    </a>
+    <a class="nav-link" asp-area="Manager" asp-controller="Cargo" asp-action="Index" panel-nav-actions="Index,Detail,Deliver,ReportFailure" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span><span>Şube Kargoları</span>
+    </a>
+    <a class="nav-link" asp-area="Manager" asp-controller="Cargo" asp-action="Create" panel-nav-actions="Create,Summary" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">add_box</span><span>Kargo Kabul</span>
+    </a>
+    <a class="nav-link" asp-area="Manager" asp-controller="Cargo" asp-action="Distribution" panel-nav-actions="Distribution" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">route</span><span>Dağıtım Listesi</span>
+    </a>
+    <a class="nav-link" asp-area="Manager" asp-controller="Cargo" asp-action="Problems" panel-nav-actions="Problems" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">report_problem</span><span>Sorunlu Kargolar</span>
+    </a>
 </nav>

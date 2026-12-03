@@ -345,3 +345,311 @@ a.card:hover {
     --bs-progress-bg: #e5eeff;
     --bs-progress-bar-bg: #001e3c;
 }
+
+/* ==== Faz 15.3: SIDEBAR VE MOBİL MENÜ ==================================================== */
+/* Lacivert zemin üstünde kontrastlar: menü metni #c7d6ee 11.4:1, başlık #8fa6c7 6.8:1, pasif öğe #7f93b3 5.4:1,
+   turuncu vurgu #fd8b00 7.1:1 (aktif zeminde 5.4:1). WCAG AA normal metin için 4.5:1. */
+
+.filled-icon {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.panel-skip-link {
+    position: absolute;
+    z-index: 1100;
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    background: #fd8b00;
+    color: #2f1500;
+    font-weight: 600;
+}
+
+.panel-shell {
+    display: flex;
+    min-height: 100vh;
+}
+
+.panel-main {
+    flex: 1 1 auto;
+    min-width: 0;          /* geniş tablolar flex öğesini taşırmasın, kendi içinde kaysın */
+    padding: 1.5rem;
+}
+
+/* --- Mobil üst bar --- */
+.panel-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: #fff;
+    border-bottom: 1px solid #c4c6ce;
+}
+
+.panel-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid #c4c6ce;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #001e3c;
+}
+
+.panel-menu-toggle:hover {
+    background: #e5eeff;
+}
+
+.panel-topbar-title {
+    margin-left: auto;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #43474e;
+}
+
+/* --- Logo --- */
+.panel-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+}
+
+.panel-brand .material-symbols-outlined {
+    font-size: 1.75rem;
+    color: #fd8b00;
+}
+
+.panel-brand:hover {
+    color: #fff;
+}
+
+.panel-brand-dark,
+.panel-brand-dark:hover {
+    font-size: 1.15rem;
+    color: #0b1c30;
+}
+
+.panel-brand-dark .material-symbols-outlined {
+    font-size: 1.5rem;
+    color: #001e3c;
+}
+
+/* --- Sidebar --- */
+.panel-sidebar {
+    --bs-offcanvas-width: 17rem;
+    --bs-offcanvas-bg: #001e3c;
+    --bs-offcanvas-color: #c7d6ee;
+    color: #c7d6ee;
+}
+
+.panel-offcanvas-title {
+    font-weight: 600;
+    color: #fff;
+}
+
+.panel-sidebar .offcanvas-body {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    gap: 0.25rem;
+    padding: 1.25rem 0.75rem 1rem;
+}
+
+.panel-sidebar .panel-brand {
+    padding: 0 0.5rem;
+}
+
+.panel-area-badge {
+    align-self: flex-start;
+    margin: 0.5rem 0.5rem 1.25rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    background: rgba(253, 139, 0, 0.15);
+    color: #ffb77d;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.panel-nav-heading {
+    margin: 0 0.75rem 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8fa6c7;
+}
+
+.panel-nav {
+    gap: 0.125rem;
+}
+
+.panel-sidebar .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-left: 3px solid transparent;
+    border-radius: 0.5rem;
+    color: #c7d6ee;
+    font-weight: 500;
+}
+
+.panel-sidebar .nav-link .material-symbols-outlined {
+    font-size: 1.3rem;
+}
+
+.panel-sidebar .nav-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
+
+/* Bulunulan sayfa: turuncu sol çizgi + hafif açık zemin + dolu ikon (sadece renge güvenmemek için üçü birden) */
+.panel-sidebar .nav-link.active {
+    background: rgba(255, 255, 255, 0.1);
+    border-left-color: #fd8b00;
+    color: #fff;
+    font-weight: 600;
+}
+
+.panel-sidebar .nav-link.active .material-symbols-outlined {
+    color: #fd8b00;
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.panel-sidebar .nav-link:focus-visible,
+.panel-brand:focus-visible,
+.panel-logout:focus-visible,
+.panel-menu-toggle:focus-visible {
+    outline: 2px solid #fd8b00;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.panel-sidebar .nav-link.disabled {
+    color: #7f93b3;
+}
+
+.panel-soon {
+    margin-left: auto;
+    padding: 0 0.45rem;
+    border: 1px solid rgba(127, 147, 179, 0.5);
+    border-radius: 9999px;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* --- Alttaki kullanıcı kutusu --- */
+.panel-user {
+    margin-top: auto;
+    padding: 1rem 0.5rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.panel-user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+}
+
+.panel-user-avatar {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: #dce9ff;
+}
+
+.panel-user-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.panel-user-name {
+    overflow: hidden;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.panel-user-role {
+    color: #8fa6c7;
+    font-size: 0.75rem;
+}
+
+.panel-logout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #dce9ff;
+    font-weight: 600;
+}
+
+.panel-logout:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+.panel-logout .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
+/* Masaüstü: sidebar sabit bir sütun, sayfa kayarken yerinde durur */
+@media (min-width: 992px) {
+    .panel-sidebar-wrap {
+        position: sticky;
+        top: 0;
+        flex: 0 0 16.5rem;
+        width: 16.5rem;
+        height: 100vh;
+        overflow-y: auto;
+        background: #001e3c;
+    }
+
+    .panel-sidebar {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .panel-main {
+        padding: 2rem;
+    }
+}
+
+/* Kabul fişi gibi sayfalar yazdırılırken menü ve üst bar kâğıda çıkmasın */
+@media print {
+    .panel-topbar,
+    .panel-sidebar-wrap,
+    .panel-skip-link {
+        display: none !important;
+    }
+
+    .panel-main {
+        padding: 0;
+    }
+}

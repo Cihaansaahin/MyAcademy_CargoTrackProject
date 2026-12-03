@@ -1,14 +1,36 @@
-@* Menüyü gizlemek güvenlik değil, kolaylıktır. Asıl kilit: AdminBaseController *@
-<h6 class="text-uppercase text-muted small px-3 mb-2">Yönetim</h6>
-<nav class="nav flex-column">
-    <a class="nav-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Genel Bakış</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="Branch" asp-action="Index">Şubeler</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="TransferCenter" asp-action="Index">Transfer Merkezleri</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="Employee" asp-action="Index">Personel</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="Customer" asp-action="Index">Müşteriler</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="User" asp-action="Index">Kullanıcılar</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="Cargo" asp-action="Index">Kargolar</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="PriceRule" asp-action="Index">Fiyat Kuralları</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="Report" asp-action="Index">Raporlar</a>
-    <a class="nav-link" asp-area="Admin" asp-controller="AuditLog" asp-action="Index">İşlem Kayıtları</a>
+@* Menüyü gizlemek güvenlik değil, kolaylıktır. Asıl kilit: AdminBaseController
+   Faz 15.3: panel-nav → içinde bulunulan sayfanın öğesi sunucuda "active" + aria-current="page" alır (TagHelpers/PanelNavTagHelper).
+   panel-nav-actions: aynı controller'ı paylaşan öğeleri ayırır; yoksa controller'ın her sayfası o öğeyi işaretler. *@
+<p class="panel-nav-heading" id="panelNavHeading">Yönetim</p>
+<nav class="nav flex-column panel-nav" aria-labelledby="panelNavHeading">
+    <a class="nav-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">dashboard</span><span>Genel Bakış</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="Branch" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">store</span><span>Şubeler</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="TransferCenter" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">warehouse</span><span>Transfer Merkezleri</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="Employee" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">badge</span><span>Personel</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="Customer" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">groups</span><span>Müşteriler</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="User" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span><span>Kullanıcılar</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="Cargo" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span><span>Kargolar</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="PriceRule" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">payments</span><span>Fiyat Kuralları</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="Report" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span><span>Raporlar</span>
+    </a>
+    <a class="nav-link" asp-area="Admin" asp-controller="AuditLog" asp-action="Index" panel-nav>
+        <span class="material-symbols-outlined" aria-hidden="true">history</span><span>İşlem Kayıtları</span>
+    </a>
 </nav>

@@ -1,3 +1,19 @@
+@using CargoTrack.Entity.Common
+@{
+    // Faz 15.3: alan adı ve kullanıcının rolü sidebar'ın üstünde ve altında gösterilir
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+    var panelTitle = area switch
+    {
+        "Admin" => "Yönetim Paneli",
+        "Manager" => "Şube Paneli",
+        "User" => "Müşteri Paneli",
+        _ => "Panel"
+    };
+    var roleLabel = User.IsInRole(RoleNames.Admin) ? "Yönetici"
+                  : User.IsInRole(RoleNames.Manager) ? "Şube personeli"
+                  : User.IsInRole(RoleNames.User) ? "Müşteri"
+                  : "";
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -13,25 +29,64 @@
     <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
 </head>
 <body class="bg-light">
-    <header>
-        <nav class="navbar navbar-expand navbar-light bg-white border-bottom px-3">
-            <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">CargoTrack</a>
-            <span class="badge text-bg-secondary me-auto">@ViewContext.RouteData.Values["area"] Paneli</span>
-            <partial name="_LoginPartial" />
-        </nav>
+    @* Klavyeyle gezen menüyü atlayıp doğrudan içeriğe geçebilsin *@
+    <a class="visually-hidden-focusable panel-skip-link" href="#panelMain">İçeriğe geç</a>
+
+    @* Faz 15.3: sadece mobilde (< 992 px) görünen üst bar. ☰ Bootstrap'in kendi offcanvas bileşenini açar:
+       data-bs-* öznitelikleri bootstrap.bundle.js tarafından okunur → kendi JS'imiz ve inline script yok (CSP aynı).
+       aria-expanded değil aria-haspopup="dialog": açılan menü bir diyalog (Bootstrap ona role="dialog" + aria-modal verir,
+       odağı içine alır, Esc ile kapanır); offcanvas tetikleyicinin aria-expanded'ını güncellemez, sabit "false" yanlış bilgi olurdu. *@
+    <header class="panel-topbar d-lg-none">
+        <button class="panel-menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#panelSidebar"
+                aria-controls="panelSidebar" aria-haspopup="dialog" aria-label="Menüyü aç">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+        <a class="panel-brand panel-brand-dark" asp-area="" asp-controller="Home" asp-action="Index">
+            <span class="material-symbols-outlined filled-icon" aria-hidden="true">local_shipping</span>CargoTrack
+        </a>
+        <span class="panel-topbar-title">@panelTitle</span>
     </header>
 
-    <div class="container-fluid">
-        <div class="row">
-            <aside class="col-md-3 col-lg-2 bg-white border-end min-vh-100 py-3">
-                @* Her area kendi _PanelMenu'sunu verir: Areas/X/Views/Shared/_PanelMenu.cshtml *@
-                <partial name="_PanelMenu" />
-            </aside>
+    <div class="panel-shell">
+        @* Masaüstünde (≥ 992 px) sabit sütun; mobilde soldan kayan menü (offcanvas-lg).
+           Lacivert zemin dış kutuda: Bootstrap ≥ lg'de offcanvas-lg'nin zeminini !important ile şeffaf yapar. *@
+        <div class="panel-sidebar-wrap">
+            <aside class="offcanvas-lg offcanvas-start panel-sidebar" tabindex="-1" id="panelSidebar" aria-label="Panel menüsü">
+                <div class="offcanvas-header">
+                    <span class="panel-offcanvas-title">Menü</span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#panelSidebar" aria-label="Menüyü kapat"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <a class="panel-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <span class="material-symbols-outlined filled-icon" aria-hidden="true">local_shipping</span>CargoTrack
+                    </a>
+                    <span class="panel-area-badge">@panelTitle</span>
 
-            <main class="col-md-9 col-lg-10 p-4">
-                @RenderBody()
-            </main>
+                    @* Her area kendi _PanelMenu'sunu verir: Areas/X/Views/Shared/_PanelMenu.cshtml *@
+                    <partial name="_PanelMenu" />
+
+                    <div class="panel-user">
+                        <div class="panel-user-info">
+                            <span class="panel-user-avatar material-symbols-outlined" aria-hidden="true">person</span>
+                            <div class="panel-user-text">
+                                <span class="panel-user-name" title="@User.Identity?.Name">@User.Identity?.Name</span>
+                                <span class="panel-user-role">@roleLabel</span>
+                            </div>
+                        </div>
+                        @* Çıkış: _LoginPartial'daki ile aynı form (POST + form tag helper'ın anti-forgery token'ı) *@
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="panel-logout">
+                                <span class="material-symbols-outlined" aria-hidden="true">logout</span>Çıkış
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
         </div>
+
+        <main class="panel-main" id="panelMain">
+            @RenderBody()
+        </main>
     </div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

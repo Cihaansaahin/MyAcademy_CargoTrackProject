@@ -38,3 +38,7 @@ body { font-family: 'Hanken Grotesk', sans-serif; background-color: #f8f9ff; col
     padding: 0.75rem 1rem;
 }
 .validation-summary-errors ul { list-style: disc; padding-left: 1.25rem; }
+
+/* Faz 15.3: mobil menü (<details>) — tarayıcının varsayılan üçgen işaretini gizle */
+details.mobile-menu > summary { list-style: none; }
+details.mobile-menu > summary::-webkit-details-marker { display: none; }
