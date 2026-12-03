@@ -12,7 +12,10 @@ public static class AuditLogDisplay
         ["Branch"] = ("Şube", "Branch", "Edit"),
         ["Customer"] = ("Müşteri", "Customer", "Details"),
         ["Employee"] = ("Personel", "Employee", "Edit"),
-        ["TransferCenter"] = ("Transfer merkezi", "TransferCenter", "Edit")
+        ["TransferCenter"] = ("Transfer merkezi", "TransferCenter", "Edit"),
+        ["AppUser"] = ("Kullanıcı", "User", "Detail"),                 // Faz 14.5b
+        ["CargoPrice"] = ("Tarife satırı", "PriceRule", "EditPrice"),   // Faz 14.5a
+        ["ExtraServiceFee"] = ("Ek hizmet ücreti", "PriceRule", "EditFee")
     };
 
     // Bilinmeyen tür → kod adı olduğu gibi

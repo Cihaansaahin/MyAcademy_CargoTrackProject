@@ -59,6 +59,9 @@ public static class BusinessServiceRegistration
         // Faz 14.5a: Admin fiyat kuralları (tarife + ek hizmet ücretleri; sadece Admin)
         services.AddScoped<IPriceRuleService, PriceRuleService>();
 
+        // Faz 14.5b: Admin kullanıcı (giriş hesabı) yönetimi. EmployeeService de hesap aktif/pasif için bunu kullanır.
+        services.AddScoped<IUserAdminService, UserAdminService>();
+
         // Faz 9 — teslim kodu. Hasher burada (açılışta) yaratılır: anahtar bozuksa uygulama hemen patlar,
         // ilk teslimatta değil. Sadece anahtarı tutar, durumsuz → Singleton güvenli.
         services.AddSingleton(new DeliveryCodeHasher(deliveryCodeHmacKey));

@@ -28,6 +28,7 @@ public class EmployeeService : IEmployeeService
     private readonly IMapper _mapper;
     private readonly IValidator<EmployeeFormDto> _formValidator;
     private readonly IValidator<EmployeeAccountDto> _accountValidator;
+    private readonly IUserAdminService _userAdminService;
 
     public EmployeeService(
         IRepository<Employee> employeeRepository,
@@ -39,7 +40,8 @@ public class EmployeeService : IEmployeeService
         IUnitOfWork unitOfWork,
         IMapper mapper,
         IValidator<EmployeeFormDto> formValidator,
-        IValidator<EmployeeAccountDto> accountValidator)
+        IValidator<EmployeeAccountDto> accountValidator,
+        IUserAdminService userAdminService)
     {
         _employeeRepository = employeeRepository;
         _branchRepository = branchRepository;
@@ -51,6 +53,7 @@ public class EmployeeService : IEmployeeService
         _mapper = mapper;
         _formValidator = formValidator;
         _accountValidator = accountValidator;
+        _userAdminService = userAdminService;
     }
 
     public async Task<PagedResult<EmployeeListDto>> GetPagedAsync(string? search, int? branchId, int page)
@@ -154,7 +157,7 @@ public class EmployeeService : IEmployeeService
         {
             // Hesabı varsa açık kalmasın: Manager rolüyle ama şubesiz bir hesap, sahipsiz bir anahtardır
             if (employee.AppUserId is not null)
-                await DeactivateUserAsync(employee.AppUserId.Value);
+                await _userAdminService.SetActiveAsync(employee.AppUserId.Value, isActive: false);
 
             _employeeRepository.Delete(employee);
             await _unitOfWork.SaveChangesAsync();
@@ -234,31 +237,11 @@ public class EmployeeService : IEmployeeService
         if (appUserId.AppUserId is null)
             throw new BusinessException("Bu personelin giriş hesabı yok.");
 
-        if (isActive)
-        {
-            var user = await FindUserAsync(appUserId.AppUserId.Value);
-            user.IsActive = true;
-            EnsureSucceeded(await _userManager.UpdateAsync(user));
-        }
-        else
-        {
-            await DeactivateUserAsync(appUserId.AppUserId.Value);
-        }
+        // Faz 14.5b: kural TEK yerde — Kullanıcılar ekranıyla aynı metot (security stamp ile oturum düşürme,
+        // işlem kaydı, "kendi hesabı / son yönetici" korumaları). Pasif yapmak tek başına yetmez: login'deki
+        // IsActive kontrolü sadece YENİ girişi engeller; açık cookie'yi security stamp değişikliği düşürür.
+        await _userAdminService.SetActiveAsync(appUserId.AppUserId.Value, isActive);
     }
-
-    // Pasif yapmak tek başına YETMEZ: login'deki IsActive kontrolü (4.4) sadece YENİ girişi engeller.
-    // Zaten içerideki kişinin cookie'si 8 saat geçerli. Security stamp'i değiştirmek o cookie'yi de öldürür.
-    private async Task DeactivateUserAsync(int appUserId)
-    {
-        var user = await FindUserAsync(appUserId);
-        user.IsActive = false;
-        EnsureSucceeded(await _userManager.UpdateAsync(user));
-        EnsureSucceeded(await _userManager.UpdateSecurityStampAsync(user));
-    }
-
-    private async Task<AppUser> FindUserAsync(int appUserId)
-        => await _userManager.FindByIdAsync(appUserId.ToString())
-           ?? throw new InvalidOperationException("Personelin bağlı olduğu kullanıcı bulunamadı.");
 
     // Identity hata fırlatmaz, sonuç döner: kontrol edilmezse sessiz felaket (4.2)
     private static void EnsureSucceeded(IdentityResult result)

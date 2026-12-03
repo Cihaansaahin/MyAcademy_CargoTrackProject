@@ -1,0 +1,14 @@
+@model UserSummaryDto
+@switch (Model.LinkKind)
+{
+    case UserLinkKind.Employee:
+        <a asp-controller="Employee" asp-action="Edit" asp-route-id="@Model.EmployeeId">Personel</a>
+        <span class="small text-muted">— @Model.BranchName, @Model.Position?.GetDisplayName()</span>
+        break;
+    case UserLinkKind.Customer:
+        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId">Müşteri</a>
+        break;
+    default:
+        <span class="text-muted">Bağlı kayıt yok</span>
+        break;
+}

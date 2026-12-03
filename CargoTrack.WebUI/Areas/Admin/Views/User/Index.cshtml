@@ -1,0 +1,88 @@
+@using System.Globalization
+@using CargoTrack.Entity.Common
+@model PagedResult<UserSummaryDto>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    var filter = ViewBag.Filter as UserFilterDto ?? new UserFilterDto();
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var hasFilter = !string.IsNullOrWhiteSpace(filter.Search) || !string.IsNullOrWhiteSpace(filter.Role) || filter.Status.HasValue;
+}
+
+<h2 class="mb-3">Kullanıcılar</h2>
+
+<partial name="_StatusMessage" />
+
+<div class="alert alert-secondary small">
+    Rol bu ekrandan değiştirilmez: rol, hesabın bağlı olduğu kayıttan gelir (personel hesabı → Manager, müşteri hesabı → User).
+    Serbest rol atama bir yetki yükseltme kapısı olurdu.
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input name="search" value="@filter.Search" class="form-control" placeholder="Ad, soyad veya e-posta" />
+    </div>
+    <div class="col-md-2">
+        <select name="role" class="form-select">
+            <option value="">Tüm roller</option>
+            @foreach (var role in RoleNames.All)
+            {
+                <option value="@role" selected="@(filter.Role == role)">@role</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="status" class="form-select">
+            <option value="">Tüm durumlar</option>
+            @foreach (var s in Enum.GetValues<UserStatusFilter>())
+            {
+                <option value="@((int)s)" selected="@(filter.Status == s)">@s.GetDisplayName()</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary">Filtrele</button>
+        @if (hasFilter)
+        {
+            <a asp-action="Index" class="btn btn-link">Temizle</a>
+        }
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Ad Soyad</th>
+                    <th>E-posta</th>
+                    <th>Rol</th>
+                    <th>Bağlı kayıt</th>
+                    <th>Durum</th>
+                    <th>Son değişiklik</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Kayıt bulunamadı.</td></tr>
+                }
+                @foreach (var u in Model.Items)
+                {
+                    <tr class="@(u.IsActive ? "" : "text-muted")">
+                        <td>@u.FullName @if (u.IsSelf) { <span class="badge text-bg-info">Siz</span> }</td>
+                        <td>@u.Email</td>
+                        <td>@string.Join(", ", u.Roles)</td>
+                        <td><partial name="_UserLink" model="u" /></td>
+                        <td><partial name="_UserBadges" model="u" /></td>
+                        <td class="small">@(u.LastChangeDate?.ToString("dd.MM.yyyy HH:mm", tr) ?? "—")</td>
+                        <td class="text-end"><a asp-action="Detail" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Detay</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-white">
+        <partial name="_Pager" model="new PagerViewModel(Model.Page, Model.TotalPages, Model.TotalCount, filter.Search, Status: (int?)filter.Status, Role: filter.Role)" />
+    </div>
+</div>
