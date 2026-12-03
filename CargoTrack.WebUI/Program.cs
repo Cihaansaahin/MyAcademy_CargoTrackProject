@@ -1,9 +1,11 @@
 using CargoTrack.Business.Extensions;
 using CargoTrack.Business.Services.Abstract;
+using CargoTrack.WebUI.Controllers;
 using CargoTrack.WebUI.Middlewares;
 using CargoTrack.WebUI.ModelBinding;
 using CargoTrack.WebUI.Services;
 using Microsoft.AspNetCore.Identity;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +60,35 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
     options.ValidationInterval = TimeSpan.FromMinutes(1));
 
+// Faz 11: herkese açık takip için İSTEK SINIRI (rate limiting).
+// Takip no'da yıl başına 900.000 ihtimal var; sınırsız olsaydı bir script hepsini birkaç saatte dener,
+// bulduğu her numaranın durumunu ve il/ilçesini toplardı. Sınır: aynı IP'den dakikada 20 istek.
+// Gerçek kullanıcı (birkaç sorgu) etkilenmez; deneme script'i günde ~29 bin istekle sınırlanır.
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(TrackingController.RateLimitPolicy, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            // Her IP ayrı kova. (Uygulama ileride proxy/load balancer arkasına geçerse
+            // gerçek IP için ForwardedHeaders ayarı gerekir; yoksa herkes tek kovaya düşer.)
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0   // sıraya alma yok: sınır aşılınca hemen 429
+            }));
+
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var response = context.HttpContext.Response;
+        response.Headers.RetryAfter = "60";
+        response.ContentType = "text/plain; charset=utf-8";
+        await response.WriteAsync(
+            "Çok fazla takip sorgusu yaptınız. Lütfen bir dakika sonra tekrar deneyin.", cancellationToken);
+    };
+});
+
 var app = builder.Build();
 
 await app.Services.InitializeBusinessLayerAsync(
@@ -80,6 +111,9 @@ app.UseRouting();
 // Önce kimsin (cookie'yi oku), sonra ne yapabilirsin (rol kontrolü) — sıra önemli
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Endpoint'e özel politika ([EnableRateLimiting]) okunabilsin diye UseRouting'den SONRA
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

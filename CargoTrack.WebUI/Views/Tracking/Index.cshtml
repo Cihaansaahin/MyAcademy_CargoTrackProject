@@ -1,0 +1,93 @@
+@using CargoTrack.WebUI.Extensions
+@model PublicTrackingViewModel
+@{
+    ViewData["Title"] = "Kargo Takip";
+    var r = Model.Result;
+}
+
+@* GEÇİCİ GÖRÜNÜM: 11.2'de case'in HTML şablonlarıyla (index.html, cargo details.html) değişecek. *@
+
+<h1 class="h3 mb-3">Kargo Takip</h1>
+
+<form method="get" asp-controller="Tracking" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-sm-6">
+        <input type="text" name="no" value="@Model.Query" class="form-control"
+               placeholder="MYC-2026-849251" maxlength="30" autocomplete="off" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Sorgula</button>
+    </div>
+</form>
+
+@if (Model.NotFound)
+{
+    <div class="alert alert-warning">
+        Bu numarayla bir kargo bulunamadı. Numarayı <strong>MYC-2026-849251</strong> biçiminde yazdığınızdan emin olun.
+    </div>
+}
+
+@if (r is not null)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between flex-wrap">
+                <div>
+                    <div class="text-muted small">Takip numarası</div>
+                    <div class="fs-5 fw-semibold">@r.TrackingNumber</div>
+                </div>
+                <div>
+                    <span class="badge bg-primary fs-6">@r.Status.GetDisplayName()</span>
+                    @if (r.IsDelayed)
+                    {
+                        <span class="badge bg-danger fs-6">Gecikmede</span>
+                    }
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="text-muted small">Gönderici</div>
+                    <div>@r.SenderMaskedName</div>
+                    <div class="small">@r.Origin.BranchName · @r.Origin.District / @r.Origin.City</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="text-muted small">Alıcı</div>
+                    <div>@r.ReceiverMaskedName</div>
+                    <div class="small">@r.Destination.BranchName · @r.Destination.District / @r.Destination.City</div>
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="row small">
+                <div class="col-sm-3"><span class="text-muted">Kabul:</span> @r.AcceptedDate.ToString("dd.MM.yyyy HH:mm")</div>
+                <div class="col-sm-3"><span class="text-muted">Tahmini teslim:</span> @r.EstimatedDeliveryDate.ToString("dd.MM.yyyy")</div>
+                <div class="col-sm-3"><span class="text-muted">Gönderi tipi:</span> @r.DeliveryType.GetDisplayName()</div>
+                <div class="col-sm-3"><span class="text-muted">Ağırlık:</span> @r.Weight.ToString("0.##") kg</div>
+            </div>
+
+            @if (r.DeliveredDate is DateTime delivered)
+            {
+                <div class="alert alert-success mt-3 mb-0">Teslim edildi: @delivered.ToString("dd.MM.yyyy HH:mm")</div>
+            }
+            else if (r.CurrentLocation is not null)
+            {
+                <div class="mt-3"><span class="text-muted">Şu an:</span> @r.CurrentLocation</div>
+            }
+        </div>
+    </div>
+
+    <h2 class="h5">Kargo hareketleri</h2>
+    <ul class="list-group">
+        @* en yeni üstte *@
+        @foreach (var e in Enumerable.Reverse(r.Events))
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>@e.Status.GetDisplayName()</span>
+                <span class="text-muted small">@e.Location · @e.Date.ToString("dd.MM.yyyy HH:mm")</span>
+            </li>
+        }
+    </ul>
+}
