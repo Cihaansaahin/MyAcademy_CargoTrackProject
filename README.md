@@ -82,6 +82,8 @@ CargoTrack.slnx
 | Kişisel veri maskeleme (herkese açık takip) | [`PersonalDataMask`](CargoTrack.Business/Tracking/PersonalDataMask.cs) |
 | 3 başarısız teslim denemesi → iade | [`DeliveryAttempts`](CargoTrack.Business/Deliveries/DeliveryAttempts.cs) |
 | Rapor aralığı ve oranlar | [`ReportMath`](CargoTrack.Business/Reports/ReportMath.cs), [`AdminDashboardMath`](CargoTrack.Business/Dashboards/AdminDashboardMath.cs) |
+| Tarife düzenleme (fiyat > 0, üst sınır, 2 ondalık, ekspres ≥ standart) | [`PriceRules`](CargoTrack.Business/Pricing/PriceRules.cs) |
+| Hesap yönetimi korumaları (kendi hesabı, son yönetici, kilit) | [`UserAdminRules`](CargoTrack.Business/Users/UserAdminRules.cs) |
 
 ---
 
@@ -92,6 +94,8 @@ CargoTrack.slnx
 - Genel bakış: sistem geneli kartlar, 7 günlük trafik grafiği, durum dağılımı, en yoğun 5 şube.
 - 5 rapor: şube sıralaması, şube hacmi ve başarı oranı, geciken şubeler, personel performansı, genel özet.
 - Tüm kargolar: liste, detay, durum değiştirme.
+- Fiyat kuralları: tarife ve ek hizmet ücretlerini düzenleme. Değişiklik sadece yeni kargoları etkiler.
+- Kullanıcılar: liste, arama ve filtre, pasifleştirme (açık oturum da düşer), kilit açma, şifre sıfırlama. Rol değiştirme bilinçli olarak yok.
 - İşlem kayıtları (audit log): filtreleme, sayfalama, eski / yeni değer karşılaştırması.
 
 **Şube personeli — Manager** (`/Manager`) — sadece kendi şubesinin kargoları
@@ -127,6 +131,11 @@ CargoTrack.slnx
   - IP başına dakikada 20 istek sınırı vardır: numaralar script'le taranamaz.
 - **Soft delete + global filtre.** Silinen kayıt DB'den gitmez (`IsDeleted`), DbContext'teki global sorgu filtresi onu her sorgudan otomatik gizler. Neden: geçmiş kargoların bağlı olduğu şube / müşteri kaydı kaybolmaz.
 - **İşlem kayıtları sadece eklenir (append-only).** Yazma (`IAuditLogService`) ve okuma (`IAuditLogQueryService`, sadece Admin) ayrı servislerdir; kayıt güncelleyen / silen bir yol yoktur.
+- **Ücret kabul anında kargoya yazılır (snapshot).** Kargonun ücreti kabul edildiği an `Cargo.Price`'a kaydedilir ve sonradan tarifeden yeniden hesaplanmaz. Neden: Admin tarifeyi değiştirdiğinde geçmiş kargoların ücreti ve raporlar değişmez.
+- **Hesap yönetimi güvenli varsayılanlarla.**
+  - Pasifleştirme ve şifre sıfırlama security stamp'i yeniler; açık oturum en geç 1 dakikada düşer.
+  - Yönetici kendi hesabını pasifleştiremez; son aktif yönetici pasifleştirilemez.
+  - Rol ekrandan atanmaz, hesabın bağlı olduğu kayıttan gelir (personel → Manager, müşteri → User). Neden: serbest rol atama bir yetki yükseltme kapısı olurdu.
 - **Metrik tanımları açık.**
   - **Teslimat oranı** sonuç bazlıdır: teslim / (teslim + iade).
   - **Başarı oranı** deneme bazlıdır: başarılı teslim / (başarılı + başarısız deneme).
@@ -361,9 +370,9 @@ dotnet test
 
 | Proje | Test sayısı | Kapsam |
 |---|---|---|
-| `CargoTrack.Business.Tests` | 248 | Fiyat, SLA, takip numarası, durum makinesi, hareket kuralları, teslim kodu ve deneme sınırları, maskeleme, QR, rapor ve dashboard hesapları, audit farkı, müşteri rolü, demo zaman çizelgesi (haftanın her günü) |
+| `CargoTrack.Business.Tests` | 286 | Fiyat, SLA, takip numarası, durum makinesi, hareket kuralları, teslim kodu ve deneme sınırları, maskeleme, QR, rapor ve dashboard hesapları, audit farkı, müşteri rolü, demo zaman çizelgesi (haftanın her günü), fiyat kuralları (tarife doğrulama, ekspres ≥ standart), kullanıcı koruma kuralları (kendi hesabı, son yönetici, kilit, şifre tekrarı) |
 | `CargoTrack.WebUI.Tests` | 20 | Güvenlik bekçileri: alan / rol kilidi, anti-forgery, AllowAnonymous izin listesi, rate limit politikaları, güvenlik başlıkları ve CSP |
-| **Toplam** | **268** | |
+| **Toplam** | **306** | |
 
 Sayılar `[Theory]` satırlarını da içerir. Testler DB gerektirmez.
 
@@ -377,7 +386,7 @@ Sayılar `[Theory]` satırlarını da içerir. Testler DB gerektirmez.
 - **QR linki:** Kabul fişindeki adres şu an gelen isteğin adresinden üretiliyor. Canlıda yapılandırılmış bir genel adres (ör. `PublicSite:BaseUrl`) ve dar bir `AllowedHosts` kullanılmalı.
 - **Proxy / load balancer arkasında:** IP bazlı sınırlar için `ForwardedHeaders` ayarlanmalı; yoksa tüm kullanıcılar tek IP'den geliyor görünür.
 - **SMS:** Gerçek sağlayıcı yok, `LogSmsSender` mesajı loga yazar. Gerçek sağlayıcı için `ISmsSender`'ın yeni bir uygulaması yazılır ve kaydında tek satır değişir.
-- **Admin'de eksik ekranlar:** Kullanıcı şifresi sıfırlama ve fiyat tarifesi düzenleme ekranı yok. Tarife seed ile gelir.
+- **Fiyat satırlarında concurrency token yok:** Aynı satırı aynı anda düzenleyen iki yöneticiden son kaydeden kazanır; iki değişiklik de işlem kayıtlarında görünür.
 - **Müşteri hesabı ↔ eski müşteri kaydı birleştirme:** Kendi kaydolan bir müşteri, şubede daha önce açılmış aynı kişinin kaydıyla otomatik birleşmez. Güvenli birleştirme için telefon (SMS) doğrulaması gerekir.
 - **Demo verisi ve işlem kayıtları:** Demo kargolar seed ile üretildiği için onlara ait işlem kayıtları (audit log) yok; işlem kayıtları uygulamada yapılan gerçek işlemlerle dolar.
 
