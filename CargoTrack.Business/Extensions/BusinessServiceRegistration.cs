@@ -1,5 +1,6 @@
 ﻿using CargoTrack.Business.Deliveries;
 using CargoTrack.Business.Identity;
+using CargoTrack.Business.Seed;
 using CargoTrack.Business.Services.Abstract;
 using CargoTrack.Business.Services.Concrete;
 using CargoTrack.DataAccess.Extensions;
@@ -67,9 +68,19 @@ public static class BusinessServiceRegistration
         return services;
     }
 
-    public static Task InitializeBusinessLayerAsync(
+    public static async Task InitializeBusinessLayerAsync(
     this IServiceProvider serviceProvider, bool includeDemoData)
     {
-        return serviceProvider.SeedDataAccessAsync(includeDemoData);
+        // Önce DataAccess'in seed'i: tarifeler, (demo ise) TM + şubeler, roller, admin
+        await serviceProvider.SeedDataAccessAsync(includeDemoData);
+
+        if (!includeDemoData)
+            return;
+
+        // Faz 14.1: demo müşteri/personel/kargo. Gerçek iş kurallarıyla üretildiği için Business'ta.
+        // DI'a kaydedilmez (sadece açılışta bir kez, sadece Development): ActivatorUtilities bağımlılıkları scope'tan çözer.
+        using var scope = serviceProvider.CreateScope();
+        var demoSeeder = ActivatorUtilities.CreateInstance<DemoDataSeeder>(scope.ServiceProvider);
+        await demoSeeder.SeedAsync();
     }
 }
