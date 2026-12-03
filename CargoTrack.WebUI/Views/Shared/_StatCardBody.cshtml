@@ -1,0 +1,13 @@
+@* _StatCard'ın içi (kart link de olsa div de olsa aynı) *@
+@model StatCardViewModel
+<div class="card-body stat-card-body">
+    <span class="stat-icon material-symbols-outlined" aria-hidden="true">@Model.Icon</span>
+    <div class="stat-text">
+        <div class="stat-label">@Model.Label</div>
+        <div class="stat-value">@Model.Value</div>
+        @if (Model.Hint is not null)
+        {
+            <div class="stat-hint">@Model.Hint</div>
+        }
+    </div>
+</div>

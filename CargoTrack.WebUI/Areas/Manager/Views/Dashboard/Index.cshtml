@@ -4,6 +4,8 @@
 @{
     ViewData["Title"] = "Şube Paneli";
     var tr = CultureInfo.GetCultureInfo("tr-TR");
+    // Kesme işareti (TM'ye) tek tırnaklı model='...' özniteliğini bozmasın diye burada
+    var dispatchHint = "Şubede kabul edildi, TM'ye ya da varışa gönderilecek";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-1">
@@ -13,49 +15,33 @@
 <p class="text-muted small"><code>@Model.BranchCode</code> @Model.BranchName · bugün kabul edilen: <strong>@Model.AcceptedToday</strong></p>
 
 <h6 class="text-uppercase text-muted small mt-4 mb-2">Bekleyen işler</h6>
+@* Faz 15.4: kartlar ortak _StatCard partial'ı ile (sayılar, metinler ve linkler aynı; sadece görünüm) *@
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <a asp-controller="Cargo" asp-action="Index" asp-route-status="@((int)CargoStatus.AtOriginBranch)" class="card card-body text-decoration-none h-100">
-            <div class="small text-muted">Sevk bekleyen</div>
-            <div class="fs-2 fw-bold">@Model.ToDispatch</div>
-            <div class="small text-muted">Şubede kabul edildi, TM'ye ya da varışa gönderilecek</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Sevk bekleyen", Model.ToDispatch.ToString(), CargoStatusPalette.Icon(CargoStatus.AtOriginBranch), StatTone.Primary,
+                 dispatchHint, Url.Action("Index", "Cargo", new { status = (int)CargoStatus.AtOriginBranch }))' />
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a asp-controller="Cargo" asp-action="Index" asp-route-status="@((int)CargoStatus.AtDestinationBranch)" class="card card-body text-decoration-none h-100">
-            <div class="small text-muted">Dağıtıma çıkacak</div>
-            <div class="fs-2 fw-bold">@Model.ReadyForDistribution</div>
-            <div class="small text-muted">Şubeye ulaştı, kuryeye verilecek</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Dağıtıma çıkacak", Model.ReadyForDistribution.ToString(), CargoStatusPalette.Icon(CargoStatus.AtDestinationBranch), StatTone.Info,
+                 "Şubeye ulaştı, kuryeye verilecek", Url.Action("Index", "Cargo", new { status = (int)CargoStatus.AtDestinationBranch }))' />
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a asp-controller="Cargo" asp-action="Distribution" class="card card-body text-decoration-none h-100 border-warning">
-            <div class="small text-muted">Dağıtımda</div>
-            <div class="fs-2 fw-bold text-warning">@Model.OutForDelivery</div>
-            <div class="small text-muted">Kuryede, teslim kodu bekleniyor</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Dağıtımda", Model.OutForDelivery.ToString(), CargoStatusPalette.Icon(CargoStatus.OutForDelivery), StatTone.Warning,
+                 "Kuryede, teslim kodu bekleniyor", Url.Action("Distribution", "Cargo"))' />
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a asp-controller="Cargo" asp-action="Problems" class="card card-body text-decoration-none h-100 @(Model.Problem > 0 ? "border-danger" : "")">
-            <div class="small text-muted">Sorunlu</div>
-            <div class="fs-2 fw-bold @(Model.Problem > 0 ? "text-danger" : "")">@Model.Problem</div>
-            <div class="small text-muted">Teslim edilemedi + iade sürecinde</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Sorunlu", Model.Problem.ToString(), "report_problem",
+                 Model.Problem > 0 ? StatTone.Danger : StatTone.Neutral, "Teslim edilemedi + iade sürecinde", Url.Action("Problems", "Cargo"))' />
     </div>
 </div>
 
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <div class="card card-body h-100">
-            <div class="small text-muted">Şubeme gelen (yolda)</div>
-            <div class="fs-2 fw-bold">@Model.Incoming</div>
-        </div>
+        <partial name="_StatCard" model='new StatCardViewModel("Şubeme gelen (yolda)", Model.Incoming.ToString(), "move_to_inbox", StatTone.Info)' />
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card card-body h-100 @(Model.Delayed > 0 ? "border-danger" : "")">
-            <div class="small text-muted">Geciken</div>
-            <div class="fs-2 fw-bold @(Model.Delayed > 0 ? "text-danger" : "")">@Model.Delayed</div>
-        </div>
+        <partial name="_StatCard" model='new StatCardViewModel("Geciken", Model.Delayed.ToString(), "schedule",
+                 Model.Delayed > 0 ? StatTone.Danger : StatTone.Neutral)' />
     </div>
 </div>
 

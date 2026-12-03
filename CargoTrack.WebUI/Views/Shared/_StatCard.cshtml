@@ -1,0 +1,18 @@
+@* Faz 15.4: istatistik kartı. Solda renkli ikon kutusu, sağda etiket / büyük sayı / açıklama, solda ince renk şeridi
+   (şablondaki "Son Sorgulanan Gönderiler" kartlarının border-l-4 şeridi). Renkler panel.css'te .stat-tone-* sınıflarında. *@
+@model StatCardViewModel
+@{
+    var css = $"card stat-card {Model.ToneClass} h-100";
+}
+@if (Model.Href is not null)
+{
+    <a class="@css text-decoration-none" href="@Model.Href">
+        <partial name="_StatCardBody" model="Model" />
+    </a>
+}
+else
+{
+    <div class="@css">
+        <partial name="_StatCardBody" model="Model" />
+    </div>
+}

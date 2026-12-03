@@ -9,20 +9,8 @@ public static class TrackingDisplay
 {
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
-    // Material Symbols ikon adı
-    public static string Icon(CargoStatus status) => status switch
-    {
-        CargoStatus.Created => "inventory_2",
-        CargoStatus.AtOriginBranch => "store",
-        CargoStatus.AtTransferCenter => "swap_horiz",
-        CargoStatus.AtDestinationBranch => "warehouse",
-        CargoStatus.OutForDelivery => "local_shipping",
-        CargoStatus.Delivered => "check_circle",
-        CargoStatus.DeliveryFailed => "error",
-        CargoStatus.ReturnInProcess => "undo",
-        CargoStatus.ReturnedToSender => "assignment_return",
-        _ => "help"
-    };
+    // Material Symbols ikon adı. Faz 15.4: tek kaynak CargoStatusPalette (grafik ve kartlarla aynı ikon)
+    public static string Icon(CargoStatus status) => CargoStatusPalette.Icon(status);
 
     // Durum rozeti renkleri (şablondaki üç renk + sorunlu durumlar için kırmızı)
     public static string BadgeClass(CargoStatus status) => status switch

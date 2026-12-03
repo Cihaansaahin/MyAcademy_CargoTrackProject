@@ -6,30 +6,22 @@
 <h2 class="mb-1">Genel Bakış</h2>
 <p class="text-muted small">Hoş geldin, @User.Identity?.Name. Sadece gönderdiğin ve sana gelen kargolar sayılır.</p>
 
+@* Faz 15.4: kartlar ortak _StatCard partial'ı ile (sayılar, metinler ve linkler aynı; sadece görünüm) *@
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-lg-3">
-        <a asp-controller="Cargo" asp-action="Index" class="card card-body text-decoration-none h-100">
-            <div class="small text-muted">Yoldaki kargolar</div>
-            <div class="fs-2 fw-bold">@Model.ActiveCount</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Yoldaki kargolar", Model.ActiveCount.ToString(), "local_shipping", StatTone.Info,
+                 Href: Url.Action("Index", "Cargo"))' />
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="card card-body h-100 border-warning">
-            <div class="small text-muted">Bugün dağıtımda</div>
-            <div class="fs-2 fw-bold text-warning">@Model.OutForDeliveryCount</div>
-        </div>
+        <partial name="_StatCard" model='new StatCardViewModel("Bugün dağıtımda", Model.OutForDeliveryCount.ToString(), "package_2", StatTone.Warning)' />
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="card card-body h-100 @(Model.DelayedCount > 0 ? "border-danger" : "")">
-            <div class="small text-muted">Geciken</div>
-            <div class="fs-2 fw-bold @(Model.DelayedCount > 0 ? "text-danger" : "")">@Model.DelayedCount</div>
-        </div>
+        <partial name="_StatCard" model='new StatCardViewModel("Geciken", Model.DelayedCount.ToString(), "schedule",
+                 Model.DelayedCount > 0 ? StatTone.Danger : StatTone.Neutral)' />
     </div>
     <div class="col-sm-6 col-lg-3">
-        <a asp-controller="Cargo" asp-action="Index" asp-route-completed="true" class="card card-body text-decoration-none h-100">
-            <div class="small text-muted">Tamamlanan</div>
-            <div class="fs-2 fw-bold text-success">@Model.CompletedCount</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Tamamlanan", Model.CompletedCount.ToString(), "task_alt", StatTone.Success,
+                 Href: Url.Action("Index", "Cargo", new { completed = "true" }))' />
     </div>
 </div>
 

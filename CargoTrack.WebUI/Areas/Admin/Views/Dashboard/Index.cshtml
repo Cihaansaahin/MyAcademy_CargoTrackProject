@@ -10,48 +10,31 @@
 <h2 class="mb-1">Genel Bakış</h2>
 <p class="text-muted small">Tüm şubeler · @DateTime.Today.ToString("d MMMM yyyy dddd", tr)</p>
 
+@* Faz 15.4: kartlar ortak _StatCard partial'ı ile (sayılar, metinler ve linkler aynı; sadece görünüm) *@
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-lg-4 col-xxl-2">
-        <a asp-controller="Cargo" asp-action="Index" class="card card-body text-decoration-none h-100">
-            <div class="small text-muted">Toplam kargo</div>
-            <div class="fs-2 fw-bold">@Model.TotalCargos</div>
-            <div class="small text-muted">Sistemdeki tüm kargolar</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Toplam kargo", Model.TotalCargos.ToString(), "inventory_2", StatTone.Primary,
+                 "Sistemdeki tüm kargolar", Url.Action("Index", "Cargo"))' />
     </div>
     <div class="col-sm-6 col-lg-4 col-xxl-2">
-        <div class="card card-body h-100">
-            <div class="small text-muted">Aktif kargo</div>
-            <div class="fs-2 fw-bold text-primary">@Model.ActiveCargos</div>
-            <div class="small text-muted">Teslim / iade ile sonuçlanmamış</div>
-        </div>
+        <partial name="_StatCard" model='new StatCardViewModel("Aktif kargo", Model.ActiveCargos.ToString(), "local_shipping", StatTone.Info,
+                 "Teslim / iade ile sonuçlanmamış")' />
     </div>
     <div class="col-sm-6 col-lg-4 col-xxl-2">
-        <div class="card card-body h-100 @(Model.DelayedCargos > 0 ? "border-danger" : "")">
-            <div class="small text-muted">Geciken</div>
-            <div class="fs-2 fw-bold @(Model.DelayedCargos > 0 ? "text-danger" : "")">@Model.DelayedCargos</div>
-            <div class="small text-muted">Tahmini teslim günü geçmiş</div>
-        </div>
+        <partial name="_StatCard" model='new StatCardViewModel("Geciken", Model.DelayedCargos.ToString(), "schedule",
+                 Model.DelayedCargos > 0 ? StatTone.Danger : StatTone.Neutral, "Tahmini teslim günü geçmiş")' />
     </div>
     <div class="col-sm-6 col-lg-4 col-xxl-2">
-        <a asp-controller="Cargo" asp-action="Index" asp-route-status="@((int)CargoStatus.Delivered)" class="card card-body text-decoration-none h-100">
-            <div class="small text-muted">Teslimat oranı</div>
-            <div class="fs-2 fw-bold text-success">@(Model.DeliveryRate?.ToString("P1", tr) ?? "-")</div>
-            <div class="small text-muted">@Model.DeliveredCount teslim / @Model.ReturnedCount iade</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Teslimat oranı", Model.DeliveryRate?.ToString("P1", tr) ?? "-", "task_alt", StatTone.Success,
+                 $"{Model.DeliveredCount} teslim / {Model.ReturnedCount} iade", Url.Action("Index", "Cargo", new { status = (int)CargoStatus.Delivered }))' />
     </div>
     <div class="col-sm-6 col-lg-4 col-xxl-2">
-        <a asp-controller="Branch" asp-action="Index" class="card card-body text-decoration-none h-100">
-            <div class="small text-muted">Aktif şube</div>
-            <div class="fs-2 fw-bold">@Model.ActiveBranchCount</div>
-            <div class="small text-muted">Kargo kabul edebilen şubeler</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Aktif şube", Model.ActiveBranchCount.ToString(), "store", StatTone.Primary,
+                 "Kargo kabul edebilen şubeler", Url.Action("Index", "Branch"))' />
     </div>
     <div class="col-sm-6 col-lg-4 col-xxl-2">
-        <a asp-controller="Employee" asp-action="Index" class="card card-body text-decoration-none h-100">
-            <div class="small text-muted">Aktif personel</div>
-            <div class="fs-2 fw-bold">@Model.ActiveEmployeeCount</div>
-            <div class="small text-muted">Hesabı pasif olmayan personel</div>
-        </a>
+        <partial name="_StatCard" model='new StatCardViewModel("Aktif personel", Model.ActiveEmployeeCount.ToString(), "badge", StatTone.Primary,
+                 "Hesabı pasif olmayan personel", Url.Action("Index", "Employee"))' />
     </div>
 </div>
 
@@ -116,12 +99,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"
             integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM"
             crossorigin="anonymous"></script>
-    <script>
-        // Grafik bileşenleri canvas'a config'i data-chart olarak yazdı; burada hepsini tek döngüyle çiziyoruz.
-        if (window.Chart) {
-            document.querySelectorAll('canvas[data-chart]').forEach(function (canvas) {
-                new Chart(canvas, JSON.parse(canvas.dataset.chart));
-            });
-        }
-    </script>
+    @* Faz 15.4: çizim kodu dosyada (inline script yok): ortak görünüm ayarları + halka ortasında toplam *@
+    <script src="~/js/dashboard-charts.js" asp-append-version="true"></script>
 }

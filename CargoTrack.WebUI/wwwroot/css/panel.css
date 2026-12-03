@@ -653,3 +653,84 @@ a.card:hover {
         padding: 0;
     }
 }
+
+/* ==== Faz 15.4: GENEL BAKIŞ KARTLARI VE GRAFİKLER ======================================== */
+/* Kart: solda 4 px renk şeridi (şablonun border-l-4'ü), solda açık tonlu ikon kutusu, sağda etiket / sayı / açıklama.
+   Metin kontrastları beyaz zeminde: etiket #43474e 9.3:1, sayı #0b1c30 17:1, yeşil 5.1:1, kırmızı 6.5:1,
+   turuncu ton için sayı rengi #904d00 6.5:1 (parlak turuncu #fd8b00 yazıda 2.2:1 kalırdı, sadece şerit ve ikon zemininde). */
+.stat-card {
+    container-type: inline-size;  /* aşağıdaki @container: kart DAR ise (6'lı satır) ikon üste geçer */
+    --stat-color: #001e3c;      /* şerit ve ikon */
+    --stat-light: #e5eeff;      /* ikon kutusu zemini */
+    --stat-value: #0b1c30;      /* büyük sayının rengi */
+    border-left: 4px solid var(--stat-color);
+}
+
+.stat-card-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+}
+
+.stat-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.75rem;
+    background: var(--stat-light);
+    color: var(--stat-color);
+    font-size: 1.5rem;
+}
+
+.stat-text {
+    min-width: 0;
+}
+
+.stat-label {
+    color: #43474e;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.stat-value {
+    white-space: nowrap;        /* "%86,7" iki satıra bölünmesin */
+    color: var(--stat-value);
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.stat-hint {
+    margin-top: 0.15rem;
+    color: #565a62;
+    font-size: 0.8rem;
+}
+
+/* Kartın kendi genişliğine göre (ekrana göre değil): Admin'de 6 kart yan yana dururken ikon üstte, metin tam genişlikte */
+@container (max-width: 13rem) {
+    .stat-card-body {
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    .stat-value {
+        font-size: 1.6rem;
+    }
+}
+
+.stat-tone-neutral { --stat-color: #74777e; --stat-light: #eceef4; --stat-value: #0b1c30; }
+.stat-tone-primary { --stat-color: #001e3c; --stat-light: #e5eeff; --stat-value: #0b1c30; }
+.stat-tone-info    { --stat-color: #486081; --stat-light: #dce9ff; --stat-value: #0b1c30; }
+.stat-tone-success { --stat-color: #2e7d32; --stat-light: #e8f5e9; --stat-value: #2e7d32; }
+.stat-tone-warning { --stat-color: #fd8b00; --stat-light: #fff3e0; --stat-value: #904d00; }
+.stat-tone-danger  { --stat-color: #ba1a1a; --stat-light: #ffdad6; --stat-value: #ba1a1a; }
+
+/* Grafik kutusu (önceden view'da style="position: relative; height: 280px;") — Chart.js kapsayıcının boyunu kullanır */
+.chart-box {
+    position: relative;
+    height: 300px;
+}

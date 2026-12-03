@@ -1,4 +1,6 @@
 using CargoTrack.DTO.Cargos;
+using CargoTrack.Entity.Enums;
+using CargoTrack.WebUI.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using System.Globalization;
 
@@ -24,15 +26,20 @@ public class DailyTrafficChartViewComponent : ViewComponent
                     labels = data.Select(d => d.Date.ToString("dd.MM ddd", Tr)),
                     datasets = new object[]
                     {
-                        new { label = "Kabul edilen", data = data.Select(d => d.AcceptedCount), backgroundColor = "#0d6efd" },
-                        new { label = "Teslim edilen", data = data.Select(d => d.DeliveredCount), backgroundColor = "#198754" }
+                        // Faz 15.4: şablon renkleri — kabul lacivert (ana renk), teslim yeşil (paletteki "Teslim edildi")
+                        new { label = "Kabul edilen", data = data.Select(d => d.AcceptedCount), backgroundColor = "#001e3c", borderRadius = 6, maxBarThickness = 28 },
+                        new { label = "Teslim edilen", data = data.Select(d => d.DeliveredCount), backgroundColor = CargoStatusPalette.Color(CargoStatus.Delivered), borderRadius = 6, maxBarThickness = 28 }
                     }
                 },
                 options = new
                 {
                     maintainAspectRatio = false,
-                    scales = new { y = new { beginAtZero = true, ticks = new { precision = 0 } } },   // kargo sayısı tam sayı
-                    plugins = new { legend = new { position = "bottom" } }
+                    scales = new
+                    {
+                        x = new { grid = new { display = false } },
+                        y = new { beginAtZero = true, ticks = new { precision = 0 }, grid = new { color = "#e1e6f0" }, border = new { display = false } }   // kargo sayısı tam sayı
+                    },
+                    plugins = new { legend = new { position = "bottom", labels = new { usePointStyle = true, pointStyle = "circle", padding = 14 } } }
                 }
             });
         return View(model);

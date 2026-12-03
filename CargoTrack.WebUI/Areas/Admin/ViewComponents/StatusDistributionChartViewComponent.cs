@@ -9,20 +9,6 @@ namespace CargoTrack.WebUI.Areas.Admin.ViewComponents;
 // dashboard sorgusu zaten yapıldı, grafik sadece gösterir. View: Areas/Admin/Views/Shared/Components/StatusDistributionChart/Default.cshtml
 public class StatusDistributionChartViewComponent : ViewComponent
 {
-    // Bootstrap renk paleti, durumun anlamına göre: yolda = mavi tonları, sorun = kırmızı/turuncu, bitti = yeşil/gri
-    private static readonly Dictionary<CargoStatus, string> Colors = new()
-    {
-        [CargoStatus.Created] = "#6c757d",
-        [CargoStatus.AtOriginBranch] = "#0dcaf0",
-        [CargoStatus.AtTransferCenter] = "#6610f2",
-        [CargoStatus.AtDestinationBranch] = "#0d6efd",
-        [CargoStatus.OutForDelivery] = "#ffc107",
-        [CargoStatus.Delivered] = "#198754",
-        [CargoStatus.DeliveryFailed] = "#dc3545",
-        [CargoStatus.ReturnInProcess] = "#fd7e14",
-        [CargoStatus.ReturnedToSender] = "#adb5bd"
-    };
-
     public IViewComponentResult Invoke(IReadOnlyList<StatusCountDto> data)
     {
         var model = ChartViewModel.Create(
@@ -40,14 +26,25 @@ public class StatusDistributionChartViewComponent : ViewComponent
                         {
                             label = "Kargo",
                             data = data.Select(x => x.Count),
-                            backgroundColor = data.Select(x => Colors.GetValueOrDefault(x.Status, "#6c757d"))
+                            // Faz 15.4: renkler ortak paletten (takip rozetleriyle aynı aile); beyaz kenar dilimleri ayırır
+                            backgroundColor = data.Select(x => CargoStatusPalette.Color(x.Status)),
+                            borderColor = "#ffffff",
+                            borderWidth = 2,
+                            hoverOffset = 6
                         }
                     }
                 },
                 options = new
                 {
                     maintainAspectRatio = false,
-                    plugins = new { legend = new { position = "right" } }
+                    cutout = "62%",
+                    plugins = new
+                    {
+                        // Lejant altta, yuvarlak işaretli: dar ekranda grafiği sıkıştırmaz
+                        legend = new { position = "bottom", labels = new { usePointStyle = true, pointStyle = "circle", padding = 14 } },
+                        // wwwroot/js/dashboard-charts.js'teki küçük eklenti: halkanın ortasına toplam + bu etiket
+                        centerTotal = new { label = "kargo" }
+                    }
                 }
             });
         return View(model);
