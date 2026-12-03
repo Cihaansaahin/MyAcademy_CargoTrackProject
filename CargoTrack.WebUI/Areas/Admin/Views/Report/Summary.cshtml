@@ -1,0 +1,49 @@
+@* Faz 13.2 R5: genel performans. Tanımlar: PerformanceSummaryDto yorumu. *@
+@using System.Globalization
+@using CargoTrack.Business.Reports
+@using CargoTrack.DTO.Reports
+@model PerformanceSummaryDto?
+@{
+    ViewData["Title"] = "Genel Performans";
+    ViewData["Period"] = Model?.Period;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<a asp-action="Index" class="small">&larr; Raporlar</a>
+<h2 class="mb-3">Genel performans</h2>
+
+<partial name="_ReportDateFilter" />
+
+@if (Model is not null)
+{
+    <div class="row g-3">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card card-body h-100">
+                <div class="small text-muted">Teslim edilen</div>
+                <div class="fs-2 fw-bold">@Model.DeliveredCount</div>
+                <div class="small text-muted">Aralıkta teslim edilen kargo</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card card-body h-100">
+                <div class="small text-muted">Ortalama teslimat süresi</div>
+                <div class="fs-2 fw-bold">@ReportMath.FormatDuration(Model.AverageDeliveryHours)</div>
+                <div class="small text-muted">Kabulden teslime</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card card-body h-100">
+                <div class="small text-muted">Zamanında teslimat</div>
+                <div class="fs-2 fw-bold text-success">@(Model.OnTimeRate?.ToString("P1", tr) ?? "-")</div>
+                <div class="small text-muted">@Model.OnTimeCount / @Model.DeliveredCount teslim, tahmini günde ya da önce</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card card-body h-100">
+                <div class="small text-muted">İade oranı</div>
+                <div class="fs-2 fw-bold @(Model.ReturnedCount > 0 ? "text-danger" : "")">@(Model.ReturnRate?.ToString("P1", tr) ?? "-")</div>
+                <div class="small text-muted">@Model.ReturnedCount iade / (@Model.DeliveredCount teslim + @Model.ReturnedCount iade)</div>
+            </div>
+        </div>
+    </div>
+}

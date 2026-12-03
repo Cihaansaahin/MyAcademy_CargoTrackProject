@@ -49,6 +49,9 @@ public static class BusinessServiceRegistration
         // Faz 12: müşteri paneli. Filtre ŞUBE değil MÜŞTERİ (CustomerId claim'i).
         services.AddScoped<ICustomerCargoService, CustomerCargoService>();
 
+        // Faz 13.2: Admin performans raporları (sadece okuma, sadece Admin)
+        services.AddScoped<IReportService, ReportService>();
+
         // Faz 9 — teslim kodu. Hasher burada (açılışta) yaratılır: anahtar bozuksa uygulama hemen patlar,
         // ilk teslimatta değil. Sadece anahtarı tutar, durumsuz → Singleton güvenli.
         services.AddSingleton(new DeliveryCodeHasher(deliveryCodeHmacKey));

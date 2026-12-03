@@ -1,0 +1,27 @@
+@* Faz 13.2: rapor listesi. Her rapor kendi sayfasında, ortak tarih aralığıyla (varsayılan son 30 gün). *@
+@{
+    ViewData["Title"] = "Raporlar";
+    var reports = new[]
+    {
+        (Action: "Summary", Title: "Genel performans", Text: "Ortalama teslimat süresi, zamanında teslimat oranı, iade oranı."),
+        (Action: "BranchRanking", Title: "Şube sıralaması", Text: "En çok kargo gönderen ve en çok teslimat yapan şubeler (ilk 10)."),
+        (Action: "BranchVolume", Title: "Şube hacmi ve başarı oranı", Text: "Şube başına işlem sayısı, günlük ortalama ve deneme bazlı teslimat başarı oranı."),
+        (Action: "DelayedBranches", Title: "Geciken şubeler", Text: "Şu an geciken ve aralıkta geç teslim edilen kargosu en çok olan şubeler."),
+        (Action: "EmployeePerformance", Title: "Personel performansı", Text: "Personel bazında teslimat, başarısız deneme ve işlem sayıları.")
+    };
+}
+
+<h2 class="mb-1">Raporlar</h2>
+<p class="text-muted small">Tüm şubeler. Tarih aralığı seçilmezse son 30 gün (bugün dahil).</p>
+
+<div class="row g-3">
+    @foreach (var r in reports)
+    {
+        <div class="col-md-6 col-xl-4">
+            <a asp-action="@r.Action" class="card card-body text-decoration-none h-100">
+                <div class="fw-semibold">@r.Title</div>
+                <div class="small text-muted">@r.Text</div>
+            </a>
+        </div>
+    }
+</div>

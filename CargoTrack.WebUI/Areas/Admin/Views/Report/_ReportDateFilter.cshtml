@@ -1,0 +1,45 @@
+@* Faz 13.2: beş raporun ortak tarih aralığı formu (GET → filtre adres çubuğunda, link paylaşılabilir).
+   Rapor çalıştıysa NORMALİZE aralık gösterilir (boş bırakılınca "son 30 gün"ün hangi günler olduğu görünsün);
+   hata varsa kullanıcının yazdığı değerler korunur. Personel raporu şube listesini ViewBag.Branches ile verir. *@
+@using CargoTrack.DTO.Reports
+@{
+    var filter = ViewBag.Filter as ReportFilterDto ?? new ReportFilterDto();
+    var period = ViewData["Period"] as ReportPeriodDto;
+    var from = period?.From ?? filter.From;
+    var to = period?.To ?? filter.To;
+    var branches = ViewBag.Branches as IEnumerable<SelectListItem>;
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+
+<form method="get" asp-action="@action" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-auto">
+        <label for="From" class="form-label small text-muted mb-1">Başlangıç</label>
+        <input type="date" id="From" name="From" value="@from?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-sm-auto">
+        <label for="To" class="form-label small text-muted mb-1">Bitiş</label>
+        <input type="date" id="To" name="To" value="@to?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    @if (branches is not null)
+    {
+        <div class="col-sm-auto">
+            <label for="BranchId" class="form-label small text-muted mb-1">Şube</label>
+            <select id="BranchId" name="BranchId" asp-items="branches" class="form-select">
+                <option value="">Tüm şubeler</option>
+            </select>
+        </div>
+    }
+    <div class="col-sm-auto">
+        <button type="submit" class="btn btn-outline-secondary">Uygula</button>
+        <a asp-action="@action" class="btn btn-link">Son 30 gün</a>
+    </div>
+</form>
+
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+@if (period is not null)
+{
+    <p class="text-muted small mb-3">
+        Aralık: <strong>@period.From.ToString("dd.MM.yyyy") – @period.To.ToString("dd.MM.yyyy")</strong> (@period.DayCount gün)
+    </p>
+}

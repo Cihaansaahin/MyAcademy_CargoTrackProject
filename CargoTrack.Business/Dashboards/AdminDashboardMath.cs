@@ -1,3 +1,4 @@
+using CargoTrack.Business.Reports;
 using CargoTrack.DTO.Cargos;
 
 namespace CargoTrack.Business.Dashboards;
@@ -10,11 +11,9 @@ public static class AdminDashboardMath
 
     // Teslimat oranı: teslim / (teslim + iade). Payda 0 → null ("henüz sonuçlanmış kargo yok", %0 DEĞİL:
     // %0 "hepsi iade oldu" demektir, yanıltır). 4 basamağa yuvarlanır (0,8750 → ekranda %87,5).
+    // Oran kuralı tek yerde: ReportMath.Ratio (Faz 13.2'de ortak hale getirildi).
     public static decimal? DeliveryRate(int delivered, int returned)
-    {
-        var total = delivered + returned;
-        return total <= 0 ? null : Math.Round((decimal)delivered / total, 4);
-    }
+        => ReportMath.Ratio(delivered, delivered + returned);
 
     // Son N günün ilk günü (bugün dahil): 7 gün için bugün - 6.
     public static DateTime FirstDay(DateTime today, int dayCount = TrafficDayCount)

@@ -1,0 +1,54 @@
+@* Faz 13.2 R2: şube hacmi ve deneme bazlı teslimat başarı oranı. Tanımlar: BranchVolumeReportDto yorumu. *@
+@using System.Globalization
+@using CargoTrack.DTO.Reports
+@model BranchVolumeReportDto?
+@{
+    ViewData["Title"] = "Şube Hacmi";
+    ViewData["Period"] = Model?.Period;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<a asp-action="Index" class="small">&larr; Raporlar</a>
+<h2 class="mb-1">Şube hacmi ve teslimat başarı oranı</h2>
+<p class="text-muted small">
+    İşlem = şubede kaydedilen kargo hareketi. Başarı oranı deneme bazlı: başarılı teslim / (başarılı teslim + başarısız deneme), varış şubesine göre.
+</p>
+
+<partial name="_ReportDateFilter" />
+
+@if (Model is not null)
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Şube</th>
+                        <th class="text-end">İşlem</th>
+                        <th class="text-end">Günlük ort.</th>
+                        <th class="text-end">Başarılı teslim</th>
+                        <th class="text-end">Başarısız deneme</th>
+                        <th class="text-end">Başarı oranı</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Rows.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">Aktif şube yok.</td></tr>
+                    }
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr class="@(r.MovementCount == 0 ? "text-muted" : "")">
+                            <td><code>@r.Code</code> @r.Name</td>
+                            <td class="text-end fw-bold">@r.MovementCount</td>
+                            <td class="text-end">@r.DailyAverage.ToString("N2", tr)</td>
+                            <td class="text-end">@r.SuccessfulDeliveries</td>
+                            <td class="text-end @(r.FailedAttempts > 0 ? "text-danger" : "")">@r.FailedAttempts</td>
+                            <td class="text-end">@(r.SuccessRate?.ToString("P1", tr) ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

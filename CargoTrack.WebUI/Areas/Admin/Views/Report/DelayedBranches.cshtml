@@ -1,0 +1,49 @@
+@* Faz 13.2 R3: geciken kargosu en çok olan şubeler. Tanımlar: DelayedBranchesReportDto yorumu. *@
+@using CargoTrack.DTO.Reports
+@model DelayedBranchesReportDto?
+@{
+    ViewData["Title"] = "Geciken Şubeler";
+    ViewData["Period"] = Model?.Period;
+}
+
+<a asp-action="Index" class="small">&larr; Raporlar</a>
+<h2 class="mb-1">Geciken kargosu en çok olan şubeler</h2>
+<p class="text-muted small">
+    Varış şubesine göre. "Şu an geciken" bugünkü durumdur (aralıktan bağımsız); "geç teslim" aralıkta tahmini günden sonra teslim edilenlerdir.
+</p>
+
+<partial name="_ReportDateFilter" />
+
+@if (Model is not null)
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Şube</th>
+                        <th class="text-end">Şu an geciken</th>
+                        <th class="text-end">Aralıkta geç teslim</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Rows.Count == 0)
+                    {
+                        <tr><td colspan="4" class="text-center text-muted py-4">Geciken kargo yok. 🎉</td></tr>
+                    }
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        var r = Model.Rows[i];
+                        <tr>
+                            <td class="text-muted">@(i + 1)</td>
+                            <td><code>@r.Code</code> @r.Name</td>
+                            <td class="text-end fw-bold @(r.CurrentlyDelayed > 0 ? "text-danger" : "")">@r.CurrentlyDelayed</td>
+                            <td class="text-end">@r.LateDelivered</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

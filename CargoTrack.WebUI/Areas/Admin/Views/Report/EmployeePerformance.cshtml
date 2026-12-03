@@ -1,0 +1,79 @@
+@* Faz 13.2 R4: personel performansı (sayfalı). Tanımlar: EmployeePerformanceReportDto yorumu. *@
+@using System.Globalization
+@using CargoTrack.DTO.Reports
+@model EmployeePerformanceReportDto?
+@{
+    ViewData["Title"] = "Personel Performansı";
+    ViewData["Period"] = Model?.Period;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var filter = ViewBag.Filter as EmployeeReportFilterDto ?? new EmployeeReportFilterDto();
+}
+
+<a asp-action="Index" class="small">&larr; Raporlar</a>
+<h2 class="mb-1">Personel performansı</h2>
+<p class="text-muted small">İşlem = personelin kaydettiği kargo hareketi (düzeltmeler dahil). İşlem sayısına göre sıralı.</p>
+
+<partial name="_ReportDateFilter" />
+
+@if (Model is not null)
+{
+    var paged = Model.Employees;
+    // Sayfa linkleri NORMALİZE aralığı taşır: sayfa değişince aralık "kaymaz"
+    var from = Model.Period.From.ToString("yyyy-MM-dd");
+    var to = Model.Period.To.ToString("yyyy-MM-dd");
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Personel</th>
+                        <th>Görev</th>
+                        <th>Şube</th>
+                        <th class="text-end">Teslimat</th>
+                        <th class="text-end">Başarısız deneme</th>
+                        <th class="text-end">İşlem</th>
+                        <th class="text-end">Günlük ort.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (paged.Items.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">Personel bulunamadı.</td></tr>
+                    }
+                    @foreach (var e in paged.Items)
+                    {
+                        <tr class="@(e.MovementCount == 0 ? "text-muted" : "")">
+                            <td>@e.FullName</td>
+                            <td>@e.Position.GetDisplayName()</td>
+                            <td><code>@e.BranchCode</code> @e.BranchName</td>
+                            <td class="text-end">@e.DeliveryCount</td>
+                            <td class="text-end @(e.FailedDeliveryCount > 0 ? "text-danger" : "")">@e.FailedDeliveryCount</td>
+                            <td class="text-end fw-bold">@e.MovementCount</td>
+                            <td class="text-end">@e.DailyAverage.ToString("N2", tr)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+            <small class="text-muted">Toplam @paged.TotalCount personel</small>
+            @if (paged.TotalPages > 1)
+            {
+                <nav aria-label="Sayfalar">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(paged.HasPrevious ? "" : "disabled")">
+                            <a class="page-link" asp-action="EmployeePerformance" asp-route-page="@(paged.Page - 1)"
+                               asp-route-from="@from" asp-route-to="@to" asp-route-branchId="@filter.BranchId">&laquo;</a>
+                        </li>
+                        <li class="page-item disabled"><span class="page-link">@paged.Page / @paged.TotalPages</span></li>
+                        <li class="page-item @(paged.HasNext ? "" : "disabled")">
+                            <a class="page-link" asp-action="EmployeePerformance" asp-route-page="@(paged.Page + 1)"
+                               asp-route-from="@from" asp-route-to="@to" asp-route-branchId="@filter.BranchId">&raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+}
