@@ -1,7 +1,9 @@
 using CargoTrack.Business.Exceptions;
 using CargoTrack.Business.Services.Abstract;
+using CargoTrack.Business.Tracking;
 using CargoTrack.DTO.Cargos;
 using CargoTrack.Entity.Enums;
+using CargoTrack.WebUI.Controllers;
 using CargoTrack.WebUI.Extensions;
 using CargoTrack.WebUI.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -93,7 +95,20 @@ public class CargoController : ManagerBaseController
 
     [HttpGet]
     public async Task<IActionResult> Summary(int id)
-        => View(await _cargoService.GetSummaryAsync(id));   // başka şubenin kargosu → NotFound → 404
+    {
+        var summary = await _cargoService.GetSummaryAsync(id);   // başka şubenin kargosu → NotFound → 404
+
+        // Faz 11.3: QR'a girecek MUTLAK takip linki (https://alan-adi/takip/MYC-...).
+        // Rota adıyla üretilir (adres değişirse QR da değişir); area = "" → Manager area'sının dışındaki herkese açık sayfa.
+        var trackingUrl = Url.RouteUrl(
+            TrackingController.DetailRoute,
+            new { area = "", no = summary.TrackingNumber },
+            Request.Scheme)!;
+
+        ViewBag.TrackingUrl = trackingUrl;
+        ViewBag.TrackingQr = TrackingQrCode.ToPngDataUri(trackingUrl);
+        return View(summary);
+    }
 
     // ================= FAZ 8.3: ŞUBE KARGOLARI =================
 

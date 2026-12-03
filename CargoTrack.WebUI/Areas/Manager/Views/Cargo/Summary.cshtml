@@ -13,8 +13,20 @@
         <span class="badge text-bg-secondary">@Model.Status.GetDisplayName()</span>
     </div>
     <div class="card-body">
-        <div class="text-muted small">Takip numarası</div>
-        <div class="fs-3 fw-bold font-monospace mb-3">@Model.TrackingNumber</div>
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+            <div>
+                <div class="text-muted small">Takip numarası</div>
+                <div class="fs-3 fw-bold font-monospace">@Model.TrackingNumber</div>
+                <div class="small text-muted mt-1">
+                    Girişsiz takip: <a href="@ViewBag.TrackingUrl" target="_blank" rel="noopener">@ViewBag.TrackingUrl</a>
+                </div>
+            </div>
+            @* QR'ın içinde SADECE takip linki var (kişisel veri yok). Data URI: dosya yazılmaz, ayrı istek yok. *@
+            <figure class="text-center mb-0">
+                <img src="@ViewBag.TrackingQr" alt="Takip QR kodu" width="132" height="132" />
+                <figcaption class="small text-muted">Okutun, takip edin</figcaption>
+            </figure>
+        </div>
 
         <table class="table table-sm">
             <tr><th style="width: 35%;">Kabul tarihi</th><td>@Model.CreatedDate.ToString("dd.MM.yyyy HH:mm", tr)</td></tr>
@@ -30,6 +42,7 @@
             <tr><th>Tahmini teslim</th><td>@Model.EstimatedDeliveryDate.ToString("dd MMMM yyyy dddd", tr)</td></tr>
         </table>
 
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()">Fişi yazdır</button>
         <a asp-action="Create" class="btn btn-primary">Yeni Kargo Kabul</a>
         <a asp-action="Detail" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Detay / Hareketler</a>
         <a asp-controller="Dashboard" asp-action="Index" class="btn btn-link">Panele dön</a>
