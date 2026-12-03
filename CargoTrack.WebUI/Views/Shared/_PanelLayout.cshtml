@@ -4,8 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - CargoTrack</title>
+    @* Faz 15.2: şablonun yazı tipi ve ikonları (_PublicLayout ile aynı adresler; CSP'de izinli) *@
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @* Faz 15.2: panel teması Bootstrap ve site.css'ten SONRA → aynı özgüllükteki kuralları sonra gelen kazanır *@
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
 </head>
 <body class="bg-light">
     <header>

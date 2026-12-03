@@ -1,0 +1,347 @@
+/* Faz 15.2: PANEL TEMASI — case şablonunun (index.html, cargo details.html) kimliği Bootstrap 5.3 panellerine.
+   _PanelLayout'ta bootstrap.min.css ve site.css'ten SONRA yüklenir; view'lara dokunmadan renk/font/köşe değişir.
+
+   İki katman var:
+   1) :root değişkenleri → Bootstrap'in değişkenden okuyan her yeri (text-primary, bg-primary, border-primary,
+      text-bg-*, alert-*, link, kod, yazı tipi, kenarlık) kendiliğinden yeni renge geçer.
+   2) Bileşen ezmeleri → .btn-primary, .pagination, .form-check-input:checked gibi sınıflar renklerini derlenmiş
+      sabit değerlerle (#0d6efd) kendi --bs-btn-* / --bs-pagination-* değişkenlerine yazar; :root onlara ulaşmaz.
+      Sadece projede GERÇEKTEN kullanılan sınıflar ezildi (grep ile sayıldı).
+
+   Şablon renkleri (wwwroot/js/tailwind.config.js):
+     lacivert  primary-container #001e3c   turuncu secondary-container #fd8b00 (metinde secondary #904d00)
+     zemin     background        #f8f9ff   metin   on-background       #0b1c30
+     çizgi     outline-variant   #c4c6ce   yüzey   surface-container   #e5eeff / -low #eff4ff
+   Durum renkleri takip sayfasındaki rozetlerle aynı (Extensions/TrackingDisplay.cs):
+     teslim #2e7d32 / #e8f5e9   transfer #e65100 / #fff3e0   hata #ba1a1a / #ffdad6 (metin #93000a) */
+
+:root {
+    --bs-font-sans-serif: 'Hanken Grotesk', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bs-body-font-family: var(--bs-font-sans-serif);
+
+    --bs-body-bg: #f8f9ff;
+    --bs-body-bg-rgb: 248, 249, 255;
+    --bs-body-color: #0b1c30;
+    --bs-body-color-rgb: 11, 28, 48;
+    --bs-emphasis-color: #0b1c30;
+    --bs-emphasis-color-rgb: 11, 28, 48;
+    --bs-heading-color: #0b1c30;
+    /* text-muted / form-text: şablonun on-surface-variant tonu; beyaz üstünde ~7:1 */
+    --bs-secondary-color: #565a62;
+    --bs-secondary-color-rgb: 86, 90, 98;
+    --bs-tertiary-bg: #eff4ff;
+    --bs-tertiary-bg-rgb: 239, 244, 255;
+    --bs-secondary-bg: #e5eeff;
+    --bs-secondary-bg-rgb: 229, 238, 255;
+
+    /* Ana renk: lacivert (beyaz üstünde 15:1) */
+    --bs-primary: #001e3c;
+    --bs-primary-rgb: 0, 30, 60;
+    --bs-primary-text-emphasis: #001e3c;
+    --bs-primary-bg-subtle: #e5eeff;
+    --bs-primary-border-subtle: #afc8ee;
+
+    /* Bootstrap "secondary" (nötr gri) → şablonun koyu gri metni; text-bg-secondary beyaz yazıyla 9:1 */
+    --bs-secondary: #43474e;
+    --bs-secondary-rgb: 67, 71, 78;
+    --bs-secondary-text-emphasis: #43474e;
+    --bs-secondary-bg-subtle: #eff4ff;
+    --bs-secondary-border-subtle: #c4c6ce;
+
+    /* Durumlar: takip sayfasındaki rozet renkleri */
+    --bs-success: #2e7d32;
+    --bs-success-rgb: 46, 125, 50;           /* beyaz üstünde 5.1:1 */
+    --bs-success-text-emphasis: #1b5e20;
+    --bs-success-bg-subtle: #e8f5e9;
+    --bs-success-border-subtle: #a5d6a7;
+
+    --bs-danger: #ba1a1a;
+    --bs-danger-rgb: 186, 26, 26;            /* beyaz üstünde 6.4:1 */
+    --bs-danger-text-emphasis: #93000a;
+    --bs-danger-bg-subtle: #ffdad6;
+    --bs-danger-border-subtle: #ffb4ab;
+
+    /* Uyarı = şablonun turuncusu. Zemin olarak kullanılır (koyu yazıyla); metin olarak #904d00 */
+    --bs-warning: #fd8b00;
+    --bs-warning-rgb: 253, 139, 0;
+    --bs-warning-text-emphasis: #6e3900;
+    --bs-warning-bg-subtle: #fff3e0;
+    --bs-warning-border-subtle: #ffcc80;
+
+    /* Bilgi = şablonun surface-tint mavisi (beyaz üstünde 6.6:1) */
+    --bs-info: #486081;
+    --bs-info-rgb: 72, 96, 129;
+    --bs-info-text-emphasis: #2f4868;
+    --bs-info-bg-subtle: #eff4ff;
+    --bs-info-border-subtle: #c4d4ec;
+
+    --bs-light: #f8f9ff;
+    --bs-light-rgb: 248, 249, 255;
+
+    /* Linkler: lacivert-mavi (beyaz üstünde 9:1), üstüne gelince tam lacivert */
+    --bs-link-color: #2f4868;
+    --bs-link-color-rgb: 47, 72, 104;
+    --bs-link-hover-color: #001e3c;
+    --bs-link-hover-color-rgb: 0, 30, 60;
+
+    /* Şube kodları gibi <code> metinleri pembe değil, şablonun mavisi */
+    --bs-code-color: #486081;
+
+    --bs-border-color: #c4c6ce;
+    --bs-border-color-translucent: rgba(11, 28, 48, 0.12);
+
+    /* Köşeler: şablonun rounded-lg / xl ölçüleri */
+    --bs-border-radius: 0.5rem;
+    --bs-border-radius-sm: 0.25rem;
+    --bs-border-radius-lg: 0.75rem;
+    --bs-border-radius-xl: 1rem;
+    --bs-border-radius-pill: 9999px;
+
+    --bs-box-shadow-sm: 0 1px 2px rgba(11, 28, 48, 0.06);
+}
+
+/* site.css'teki (VS şablonundan kalma) sayfa altı 60 px boşluk panelde gri şerit bırakıyordu */
+body {
+    margin-bottom: 0;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+/* Material Symbols (15.3'te sidebar ikonları): public.css ile aynı ayar */
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* ---- Butonlar ---------------------------------------------------------------------------- */
+.btn {
+    --bs-btn-font-weight: 600;
+}
+
+.btn-primary {
+    --bs-btn-bg: #001e3c;
+    --bs-btn-border-color: #001e3c;
+    --bs-btn-hover-bg: #002b54;
+    --bs-btn-hover-border-color: #002b54;
+    --bs-btn-active-bg: #00040c;
+    --bs-btn-active-border-color: #00040c;
+    --bs-btn-disabled-bg: #001e3c;
+    --bs-btn-disabled-border-color: #001e3c;
+    --bs-btn-focus-shadow-rgb: 0, 30, 60;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: #001e3c;
+    --bs-btn-border-color: #001e3c;
+    --bs-btn-hover-bg: #001e3c;
+    --bs-btn-hover-border-color: #001e3c;
+    --bs-btn-active-bg: #00040c;
+    --bs-btn-active-border-color: #00040c;
+    --bs-btn-disabled-color: #001e3c;
+    --bs-btn-disabled-border-color: #001e3c;
+    --bs-btn-focus-shadow-rgb: 0, 30, 60;
+}
+
+/* Nötr ikincil buton: şablondaki "Kargo Detayını Yazdır" gibi açık mavi yüzey */
+.btn-outline-secondary {
+    --bs-btn-color: #2f4868;
+    --bs-btn-border-color: #c4c6ce;
+    --bs-btn-hover-color: #001e3c;
+    --bs-btn-hover-bg: #e5eeff;
+    --bs-btn-hover-border-color: #afc8ee;
+    --bs-btn-active-color: #001e3c;
+    --bs-btn-active-bg: #dce9ff;
+    --bs-btn-active-border-color: #afc8ee;
+    --bs-btn-disabled-color: #74777e;
+    --bs-btn-disabled-border-color: #c4c6ce;
+    --bs-btn-focus-shadow-rgb: 72, 96, 129;
+    background-color: #fff;
+}
+
+.btn-success {
+    --bs-btn-bg: #2e7d32;
+    --bs-btn-border-color: #2e7d32;
+    --bs-btn-hover-bg: #276b2b;
+    --bs-btn-hover-border-color: #276b2b;
+    --bs-btn-active-bg: #1b5e20;
+    --bs-btn-active-border-color: #1b5e20;
+    --bs-btn-disabled-bg: #2e7d32;
+    --bs-btn-disabled-border-color: #2e7d32;
+    --bs-btn-focus-shadow-rgb: 46, 125, 50;
+}
+
+.btn-danger {
+    --bs-btn-bg: #ba1a1a;
+    --bs-btn-border-color: #ba1a1a;
+    --bs-btn-hover-bg: #9f1616;
+    --bs-btn-hover-border-color: #9f1616;
+    --bs-btn-active-bg: #93000a;
+    --bs-btn-active-border-color: #93000a;
+    --bs-btn-disabled-bg: #ba1a1a;
+    --bs-btn-disabled-border-color: #ba1a1a;
+    --bs-btn-focus-shadow-rgb: 186, 26, 26;
+}
+
+.btn-outline-danger {
+    --bs-btn-color: #ba1a1a;
+    --bs-btn-border-color: #ba1a1a;
+    --bs-btn-hover-bg: #ba1a1a;
+    --bs-btn-hover-border-color: #ba1a1a;
+    --bs-btn-active-bg: #93000a;
+    --bs-btn-active-border-color: #93000a;
+    --bs-btn-disabled-color: #ba1a1a;
+    --bs-btn-disabled-border-color: #ba1a1a;
+    --bs-btn-focus-shadow-rgb: 186, 26, 26;
+}
+
+/* Turuncu vurgu butonu (şablonun "Gönderiyi Sorgula"sı). Koyu kahve yazı: turuncu üstünde beyaz yazı 2.4:1 kalırdı */
+.btn-warning {
+    --bs-btn-color: #2f1500;
+    --bs-btn-bg: #fd8b00;
+    --bs-btn-border-color: #fd8b00;
+    --bs-btn-hover-color: #2f1500;
+    --bs-btn-hover-bg: #ff9d2b;
+    --bs-btn-hover-border-color: #ff9d2b;
+    --bs-btn-active-color: #2f1500;
+    --bs-btn-active-bg: #e07b00;
+    --bs-btn-active-border-color: #e07b00;
+    --bs-btn-disabled-color: #2f1500;
+    --bs-btn-disabled-bg: #fd8b00;
+    --bs-btn-disabled-border-color: #fd8b00;
+    --bs-btn-focus-shadow-rgb: 253, 139, 0;
+}
+
+/* Odak halkası: site.css'teki Bootstrap mavisi (#258cfb) yerine şablonun turuncusu — klavyeyle gezerken belirgin */
+.btn:focus-visible,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus,
+.page-link:focus {
+    box-shadow: 0 0 0 0.1rem #fff, 0 0 0 0.25rem rgba(253, 139, 0, 0.6);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: #486081;
+}
+
+.btn:focus:not(:focus-visible) {
+    box-shadow: none;
+}
+
+/* ---- Rozetler ---------------------------------------------------------------------------- */
+/* text-bg-info Bootstrap'te siyah yazı; şablonun mavisinde siyah 3.3:1 kalıyor → beyaz (6.6:1) */
+.text-bg-info {
+    color: #fff !important;
+}
+
+.text-bg-warning {
+    color: #2f1500 !important;
+}
+
+.badge {
+    --bs-badge-font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+/* ---- Formlar ----------------------------------------------------------------------------- */
+.form-control,
+.form-select {
+    background-color: #fff;
+}
+
+.form-control::placeholder {
+    color: #74777e;
+}
+
+.form-label {
+    font-weight: 600;
+}
+
+.form-check-input:checked {
+    background-color: #001e3c;
+    border-color: #001e3c;
+}
+
+/* ---- Kart -------------------------------------------------------------------------------- */
+.card {
+    --bs-card-bg: #fff;
+    --bs-card-border-color: rgba(196, 198, 206, 0.7);
+    --bs-card-cap-bg: #fff;
+    --bs-card-border-radius: 0.75rem;
+    --bs-card-inner-border-radius: calc(0.75rem - 1px);
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+.card-header {
+    font-weight: 600;
+}
+
+a.card {
+    transition: box-shadow 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+
+a.card:hover {
+    border-color: #afc8ee;
+    box-shadow: 0 4px 12px rgba(11, 28, 48, 0.08);
+}
+
+/* ---- Tablo ------------------------------------------------------------------------------- */
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-border-color: #e1e6f0;
+    --bs-table-hover-bg: #eff4ff;
+    --bs-table-striped-bg: #f8f9ff;
+}
+
+/* Başlık satırı: şablonun "label-caps" yazısı (küçük, büyük harf, aralıklı) ve açık mavi yüzey */
+.table-light {
+    --bs-table-bg: #eff4ff;
+    --bs-table-color: #43474e;
+    --bs-table-border-color: #dce3ef;
+}
+
+.table > thead th {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #43474e;
+}
+
+/* ---- Sayfalama, sekmeler, listeler, ilerleme --------------------------------------------- */
+.pagination {
+    --bs-pagination-color: #2f4868;
+    --bs-pagination-hover-color: #001e3c;
+    --bs-pagination-hover-bg: #e5eeff;
+    --bs-pagination-focus-color: #001e3c;
+    --bs-pagination-focus-bg: #e5eeff;
+    --bs-pagination-focus-box-shadow: 0 0 0 0.25rem rgba(253, 139, 0, 0.6);
+    --bs-pagination-active-bg: #001e3c;
+    --bs-pagination-active-border-color: #001e3c;
+}
+
+.nav-pills {
+    --bs-nav-pills-link-active-bg: #001e3c;
+}
+
+.nav-tabs {
+    --bs-nav-tabs-link-active-color: #001e3c;
+}
+
+.list-group {
+    --bs-list-group-active-bg: #001e3c;
+    --bs-list-group-active-border-color: #001e3c;
+    --bs-list-group-action-hover-bg: #eff4ff;
+}
+
+.progress,
+.progress-stacked {
+    --bs-progress-bg: #e5eeff;
+    --bs-progress-bar-bg: #001e3c;
+}
