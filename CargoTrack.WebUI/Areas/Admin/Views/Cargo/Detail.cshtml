@@ -6,7 +6,11 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="mb-0">Kargo Detayı</h2>
-    <a asp-action="Index" class="btn btn-link">Listeye dön</a>
+    <div>
+        @* Faz 13.3: bu kargonun işlem kayıtları (sadece Admin görünümü; Manager detayı ayrı view) *@
+        <a asp-controller="AuditLog" asp-action="Index" asp-route-entityName="Cargo" asp-route-entityId="@s.Id" class="btn btn-outline-secondary btn-sm">İşlem kayıtları</a>
+        <a asp-action="Index" class="btn btn-link">Listeye dön</a>
+    </div>
 </div>
 
 <partial name="_StatusMessage" />

@@ -1,0 +1,84 @@
+@* Faz 13.3: tek işlem kaydı. Eski/yeni değerler alan bazlı (AuditDiff); değişen satırlar vurgulu.
+   Salt okunur: düzenle/sil yok. *@
+@using System.Globalization
+@using CargoTrack.Business.Audit
+@using CargoTrack.DTO.AuditLogs
+@model AuditLogDetailDto
+@{
+    ViewData["Title"] = "İşlem Kaydı";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var entityRoute = AuditLogDisplay.EntityRoute(Model.EntityName);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">İşlem Kaydı <small class="text-muted">#@Model.Id</small></h2>
+    <a asp-action="Index" class="btn btn-link">Listeye dön</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Tarih</dt>
+            <dd class="col-sm-9">@Model.CreatedDate.ToString("dd.MM.yyyy HH:mm:ss", tr)</dd>
+
+            <dt class="col-sm-3">Kullanıcı</dt>
+            <dd class="col-sm-9">@(Model.UserName ?? "-") @if (Model.UserId is not null) { <small class="text-muted">(kullanıcı no @Model.UserId)</small> }</dd>
+
+            <dt class="col-sm-3">İşlem</dt>
+            <dd class="col-sm-9"><span class="badge text-bg-secondary">@Model.ActionType.GetDisplayName()</span></dd>
+
+            <dt class="col-sm-3">Kayıt</dt>
+            <dd class="col-sm-9">
+                @AuditLogDisplay.EntityDisplayName(Model.EntityName) <code>#@Model.EntityId</code>
+                @if (entityRoute is { } r)
+                {
+                    <a asp-controller="@r.Controller" asp-action="@r.Action" asp-route-id="@Model.EntityId" class="btn btn-sm btn-outline-primary ms-2">Kayda git</a>
+                    <a asp-action="Index" asp-route-entityName="@Model.EntityName" asp-route-entityId="@Model.EntityId" class="btn btn-sm btn-link">Bu kaydın tüm işlemleri</a>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Açıklama</dt>
+            <dd class="col-sm-9">@(Model.Description ?? "-")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Değerler <span class="small text-muted fw-normal">(değişen alanlar vurgulu)</span></div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Alan</th>
+                    <th>Eski değer</th>
+                    <th>Yeni değer</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Changes.Count == 0)
+                {
+                    <tr><td colspan="3" class="text-center text-muted py-4">Bu kayıtta değer bilgisi yok.</td></tr>
+                }
+                @foreach (var c in Model.Changes)
+                {
+                    <tr class="@(c.Changed ? "table-warning" : "")">
+                        <td class="font-monospace small">@c.Field</td>
+                        <td class="small text-break"><partial name="_AuditValue" model="(c.Field, c.OldValue)" /></td>
+                        <td class="small text-break"><partial name="_AuditValue" model="(c.Field, c.NewValue)" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.OldValues is not null || Model.NewValues is not null)
+{
+    <details class="small">
+        <summary class="text-muted">Ham JSON</summary>
+        <div class="row g-2 mt-1">
+            <div class="col-md-6"><div class="text-muted">Eski</div><pre class="bg-white border rounded p-2 mb-0">@(Model.OldValues ?? "null")</pre></div>
+            <div class="col-md-6"><div class="text-muted">Yeni</div><pre class="bg-white border rounded p-2 mb-0">@(Model.NewValues ?? "null")</pre></div>
+        </div>
+    </details>
+}

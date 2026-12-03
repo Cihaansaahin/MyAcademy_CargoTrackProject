@@ -1,0 +1,17 @@
+@* Faz 13.3: karşılaştırma tablosunda tek hücre. Değer yoksa "-", enum adıysa Türkçe adı + kod adı. *@
+@model (string Field, string? Value)
+@{
+    var friendly = AuditLogDisplay.FriendlyValue(Model.Field, Model.Value);
+}
+@if (Model.Value is null)
+{
+    <span class="text-muted">-</span>
+}
+else if (friendly is not null)
+{
+    @friendly <small class="text-muted font-monospace">(@Model.Value)</small>
+}
+else
+{
+    @Model.Value
+}

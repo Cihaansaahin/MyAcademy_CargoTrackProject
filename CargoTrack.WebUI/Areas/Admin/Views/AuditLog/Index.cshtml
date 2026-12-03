@@ -1,0 +1,132 @@
+@* Faz 13.3: İşlem Kayıtları. Salt okunur liste: düzenle/sil yok (audit log append-only).
+   Old/New JSON listede yok; alan bazlı karşılaştırma detay sayfasında. *@
+@using System.Globalization
+@using CargoTrack.DTO.AuditLogs
+@model PagedResult<AuditLogListItemDto>?
+@{
+    ViewData["Title"] = "İşlem Kayıtları";
+    var filter = ViewBag.Filter as AuditLogFilterDto ?? new AuditLogFilterDto();
+    var entityNames = ViewBag.EntityNames as IReadOnlyList<string> ?? [];
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var hasFilter = filter.From.HasValue || filter.To.HasValue || !string.IsNullOrWhiteSpace(filter.UserName)
+                    || filter.ActionType.HasValue || !string.IsNullOrWhiteSpace(filter.EntityName) || filter.EntityId.HasValue;
+    var from = filter.From?.ToString("yyyy-MM-dd");
+    var to = filter.To?.ToString("yyyy-MM-dd");
+}
+
+<h2 class="mb-1">İşlem Kayıtları</h2>
+<p class="text-muted small">Kim, ne zaman, hangi kayıtta ne yaptı. Tarih seçilmezse son 30 gün (bugün dahil); kayıt türü + no ile aranırken tarih seçilmezse o kaydın tüm geçmişi. Kayıtlar değiştirilemez ve silinemez.</p>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-6 col-lg-auto">
+        <label for="From" class="form-label small text-muted mb-1">Başlangıç</label>
+        <input type="date" id="From" name="From" value="@from" class="form-control" />
+    </div>
+    <div class="col-sm-6 col-lg-auto">
+        <label for="To" class="form-label small text-muted mb-1">Bitiş</label>
+        <input type="date" id="To" name="To" value="@to" class="form-control" />
+    </div>
+    <div class="col-sm-6 col-lg-2">
+        <label for="UserName" class="form-label small text-muted mb-1">Kullanıcı</label>
+        <input id="UserName" name="UserName" value="@filter.UserName" maxlength="256" class="form-control" placeholder="E-posta (parça)" />
+    </div>
+    <div class="col-sm-6 col-lg-auto">
+        <label for="ActionType" class="form-label small text-muted mb-1">İşlem türü</label>
+        <select id="ActionType" name="ActionType" class="form-select">
+            <option value="">Tümü</option>
+            @foreach (var a in Enum.GetValues<AuditActionType>())
+            {
+                <option value="@((int)a)" selected="@(filter.ActionType == a)">@a.GetDisplayName()</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-lg-auto">
+        <label for="EntityName" class="form-label small text-muted mb-1">Kayıt türü</label>
+        <select id="EntityName" name="EntityName" class="form-select">
+            <option value="">Tümü</option>
+            @foreach (var n in entityNames)
+            {
+                <option value="@n" selected="@(filter.EntityName == n)">@AuditLogDisplay.EntityDisplayName(n)</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-lg-1">
+        <label for="EntityId" class="form-label small text-muted mb-1">Kayıt no</label>
+        <input type="number" id="EntityId" name="EntityId" value="@filter.EntityId" min="1" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary">Filtrele</button>
+        @if (hasFilter)
+        {
+            <a asp-action="Index" class="btn btn-link">Temizle</a>
+        }
+    </div>
+</form>
+
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+@if (Model is not null)
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Kullanıcı</th>
+                        <th>İşlem</th>
+                        <th>Kayıt</th>
+                        <th>Açıklama</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">Bu filtreye uyan işlem kaydı yok.</td></tr>
+                    }
+                    @foreach (var log in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@log.CreatedDate.ToString("dd.MM.yyyy HH:mm", tr)</td>
+                            <td class="small">@(log.UserName ?? "-")</td>
+                            <td><span class="badge text-bg-secondary">@log.ActionType.GetDisplayName()</span></td>
+                            <td class="text-nowrap">@AuditLogDisplay.EntityDisplayName(log.EntityName) <code>#@log.EntityId</code></td>
+                            <td class="small">@log.Description</td>
+                            <td class="text-end">
+                                <a asp-action="Detail" asp-route-id="@log.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+            <small class="text-muted">Toplam @Model.TotalCount kayıt</small>
+            @if (Model.TotalPages > 1)
+            {
+                @* Pager filtreleri taşır: sayfa değişince filtre kaybolmaz *@
+                var route = new Dictionary<string, string?>
+                {
+                    ["From"] = from,
+                    ["To"] = to,
+                    ["UserName"] = filter.UserName,
+                    ["ActionType"] = filter.ActionType is { } at ? ((int)at).ToString() : null,
+                    ["EntityName"] = filter.EntityName,
+                    ["EntityId"] = filter.EntityId?.ToString()
+                };
+                <nav aria-label="Sayfalar">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
+                            <a class="page-link" asp-action="Index" asp-all-route-data="route" asp-route-page="@(Model.Page - 1)">&laquo;</a>
+                        </li>
+                        <li class="page-item disabled"><span class="page-link">@Model.Page / @Model.TotalPages</span></li>
+                        <li class="page-item @(Model.HasNext ? "" : "disabled")">
+                            <a class="page-link" asp-action="Index" asp-all-route-data="route" asp-route-page="@(Model.Page + 1)">&raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+}
