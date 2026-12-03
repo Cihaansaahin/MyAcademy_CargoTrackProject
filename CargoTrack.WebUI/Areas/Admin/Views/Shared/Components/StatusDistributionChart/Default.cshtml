@@ -1,0 +1,13 @@
+@* Faz 13.1: Durum dağılımı grafiği. Canvas + config; çizim dashboard sayfasındaki script'te (Chart.js orada yüklenir). *@
+@model CargoTrack.WebUI.Areas.Admin.ViewComponents.ChartViewModel
+
+@if (Model.IsEmpty)
+{
+    <p class="text-center text-muted py-5 mb-0">Henüz kargo yok.</p>
+}
+else
+{
+    <div style="position: relative; height: 280px;">
+        <canvas id="@Model.CanvasId" data-chart="@Model.ConfigJson" aria-label="Kargo durum dağılımı grafiği" role="img"></canvas>
+    </div>
+}

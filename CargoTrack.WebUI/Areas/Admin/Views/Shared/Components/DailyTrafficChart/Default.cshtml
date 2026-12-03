@@ -1,0 +1,13 @@
+@* Faz 13.1: Son 7 günün trafiği (kabul + teslim). Çizim dashboard sayfasındaki script'te. *@
+@model CargoTrack.WebUI.Areas.Admin.ViewComponents.ChartViewModel
+
+@if (Model.IsEmpty)
+{
+    <p class="text-center text-muted py-5 mb-0">Veri yok.</p>
+}
+else
+{
+    <div style="position: relative; height: 280px;">
+        <canvas id="@Model.CanvasId" data-chart="@Model.ConfigJson" aria-label="Son 7 günün kabul ve teslim grafiği" role="img"></canvas>
+    </div>
+}

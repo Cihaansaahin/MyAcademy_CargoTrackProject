@@ -1,6 +1,127 @@
+@* Faz 13.1: Admin Genel Bakış. Tüm sistem (şube filtresi yok). Veri tek servis çağrısından;
+   grafik bileşenleri aynı modeli parametreyle alır (DB'ye ikinci kez gidilmez). *@
+@using System.Globalization
+@model AdminDashboardDto
 @{
     ViewData["Title"] = "Admin Paneli";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
 }
 
-<h2>Admin Paneli</h2>
-<p class="text-muted">Hoş geldin, @User.Identity?.Name. Bu sayfayı sadece <strong>Admin</strong> rolü görebilir.</p>
+<h2 class="mb-1">Genel Bakış</h2>
+<p class="text-muted small">Tüm şubeler · @DateTime.Today.ToString("d MMMM yyyy dddd", tr)</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4 col-xxl-2">
+        <a asp-controller="Cargo" asp-action="Index" class="card card-body text-decoration-none h-100">
+            <div class="small text-muted">Toplam kargo</div>
+            <div class="fs-2 fw-bold">@Model.TotalCargos</div>
+            <div class="small text-muted">Sistemdeki tüm kargolar</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xxl-2">
+        <div class="card card-body h-100">
+            <div class="small text-muted">Aktif kargo</div>
+            <div class="fs-2 fw-bold text-primary">@Model.ActiveCargos</div>
+            <div class="small text-muted">Teslim / iade ile sonuçlanmamış</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xxl-2">
+        <div class="card card-body h-100 @(Model.DelayedCargos > 0 ? "border-danger" : "")">
+            <div class="small text-muted">Geciken</div>
+            <div class="fs-2 fw-bold @(Model.DelayedCargos > 0 ? "text-danger" : "")">@Model.DelayedCargos</div>
+            <div class="small text-muted">Tahmini teslim günü geçmiş</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xxl-2">
+        <a asp-controller="Cargo" asp-action="Index" asp-route-status="@((int)CargoStatus.Delivered)" class="card card-body text-decoration-none h-100">
+            <div class="small text-muted">Teslimat oranı</div>
+            <div class="fs-2 fw-bold text-success">@(Model.DeliveryRate?.ToString("P1", tr) ?? "-")</div>
+            <div class="small text-muted">@Model.DeliveredCount teslim / @Model.ReturnedCount iade</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xxl-2">
+        <a asp-controller="Branch" asp-action="Index" class="card card-body text-decoration-none h-100">
+            <div class="small text-muted">Aktif şube</div>
+            <div class="fs-2 fw-bold">@Model.ActiveBranchCount</div>
+            <div class="small text-muted">Kargo kabul edebilen şubeler</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xxl-2">
+        <a asp-controller="Employee" asp-action="Index" class="card card-body text-decoration-none h-100">
+            <div class="small text-muted">Aktif personel</div>
+            <div class="fs-2 fw-bold">@Model.ActiveEmployeeCount</div>
+            <div class="small text-muted">Hesabı pasif olmayan personel</div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Son 7 gün: kabul ve teslim</div>
+            <div class="card-body">
+                @await Component.InvokeAsync("DailyTrafficChart", new { data = Model.Last7Days })
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Durum dağılımı</div>
+            <div class="card-body">
+                @await Component.InvokeAsync("StatusDistributionChart", new { data = Model.StatusDistribution })
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold">
+        En yoğun 5 şube
+        <span class="small text-muted fw-normal">(işlem hacmi = çıkış şubesi olduğu + varış şubesi olduğu kargo)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Şube</th>
+                    <th class="text-end">Çıkış</th>
+                    <th class="text-end">Varış</th>
+                    <th class="text-end">İşlem hacmi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.TopBranches.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Henüz kargo işlemi yok.</td></tr>
+                }
+                @for (var i = 0; i < Model.TopBranches.Count; i++)
+                {
+                    var b = Model.TopBranches[i];
+                    <tr>
+                        <td class="text-muted">@(i + 1)</td>
+                        <td><code>@b.Code</code> @b.Name</td>
+                        <td class="text-end">@b.OriginCount</td>
+                        <td class="text-end">@b.DestinationCount</td>
+                        <td class="text-end fw-bold">@b.Volume</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    @* Chart.js sadece bu sayfada lazım → layout'a değil buraya. Sabit sürüm + SRI: CDN'deki dosya değişirse tarayıcı çalıştırmaz. *@
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"
+            integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM"
+            crossorigin="anonymous"></script>
+    <script>
+        // Grafik bileşenleri canvas'a config'i data-chart olarak yazdı; burada hepsini tek döngüyle çiziyoruz.
+        if (window.Chart) {
+            document.querySelectorAll('canvas[data-chart]').forEach(function (canvas) {
+                new Chart(canvas, JSON.parse(canvas.dataset.chart));
+            });
+        }
+    </script>
+}

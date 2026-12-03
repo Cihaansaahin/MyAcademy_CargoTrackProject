@@ -57,4 +57,9 @@ public interface ICargoService
 
     // Şube Genel Bakış: bekleyen işler, gelenler, gecikmeler (sadece şube personeli; şube filtresinden geçer).
     Task<BranchDashboardDto> GetBranchDashboardAsync();
+
+    // ---- Faz 13.1: admin paneli ----
+
+    // Admin Genel Bakış: sistem geneli kartlar, 7 günlük trafik, durum dağılımı, en yoğun 5 şube (sadece Admin).
+    Task<AdminDashboardDto> GetAdminDashboardAsync();
 }
