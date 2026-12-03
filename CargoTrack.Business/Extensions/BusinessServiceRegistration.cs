@@ -43,6 +43,8 @@ public static class BusinessServiceRegistration
         services.AddScoped<ITrackingNumberGenerator, TrackingNumberGenerator>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ICargoService, CargoService>();
+        // Faz 11: herkese açık (girişsiz) takip. Kullanıcı bağlamı OLMAYAN ayrı servis.
+        services.AddScoped<ICargoTrackingService, CargoTrackingService>();
 
         // Faz 9 — teslim kodu. Hasher burada (açılışta) yaratılır: anahtar bozuksa uygulama hemen patlar,
         // ilk teslimatta değil. Sadece anahtarı tutar, durumsuz → Singleton güvenli.
