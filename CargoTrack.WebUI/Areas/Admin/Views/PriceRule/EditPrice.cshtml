@@ -1,0 +1,46 @@
+@model CargoPriceEditDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Tarife Fiyatı Düzenle";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var other = Model.DeliveryType == DeliveryType.Express ? "Standart" : "Ekspres";
+}
+
+<h2 class="mb-3">Tarife Fiyatı Düzenle</h2>
+
+<div class="alert alert-info small">
+    Değişiklik sadece yeni kabul edilen kargoları etkiler; kabul edilmiş kargoların ücreti kabul anında kaydedilmiştir.
+</div>
+
+<form asp-action="EditPrice" asp-route-id="@Model.Id" method="post" class="card card-body" style="max-width: 640px;">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <dl class="row mb-3">
+        <dt class="col-sm-5">Bölge</dt>
+        <dd class="col-sm-7">@Model.Zone.GetDisplayName()</dd>
+        <dt class="col-sm-5">Teslimat tipi</dt>
+        <dd class="col-sm-7">@Model.DeliveryType.GetDisplayName()</dd>
+        <dt class="col-sm-5">Ağırlık / desi bandı</dt>
+        <dd class="col-sm-7">@Model.MinWeight.ToString("0.##")–@Model.MaxWeight.ToString("0.##") kg</dd>
+        <dt class="col-sm-5">Mevcut fiyat</dt>
+        <dd class="col-sm-7">@Model.CurrentPrice.ToString("N2", tr) TL</dd>
+        @if (Model.CounterpartPrice is decimal cp)
+        {
+            <dt class="col-sm-5">@other fiyat (aynı bölge + bant)</dt>
+            <dd class="col-sm-7">@cp.ToString("N2", tr) TL</dd>
+        }
+    </dl>
+
+    @* Ondalık alan elle yazıldı (asp-for değil): tr-TR "170,00" yazar, type=number bunu okuyamaz. Değer invariant. *@
+    <div class="mb-3">
+        <label for="Price" class="form-label">Yeni fiyat (TL)</label>
+        <input type="number" step="0.01" min="0.01" id="Price" name="Price"
+               value="@Model.Price.ToString("0.00", CultureInfo.InvariantCulture)" class="form-control" required />
+        @Html.ValidationMessage("Price", new { @class = "text-danger" })
+    </div>
+
+    <div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </div>
+</form>

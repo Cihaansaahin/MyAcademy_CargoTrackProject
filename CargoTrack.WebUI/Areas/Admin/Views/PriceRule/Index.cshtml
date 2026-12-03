@@ -1,0 +1,104 @@
+@model PriceRuleOverviewDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Fiyat Kuralları";
+    // Matris: satır = ağırlık bandı, sütun = bölge; her teslimat tipi ayrı tablo
+    var zones = Enum.GetValues<DistanceZone>();
+    string Money(decimal v) => v.ToString("N2", CultureInfo.GetCultureInfo("tr-TR")) + " TL";
+}
+
+<h2 class="mb-3">Fiyat Kuralları</h2>
+
+<partial name="_StatusMessage" />
+
+<div class="alert alert-info small">
+    Değişiklik sadece yeni kabul edilen kargoları etkiler; kabul edilmiş kargoların ücreti kabul anında kaydedilmiştir.
+</div>
+
+<p class="text-muted small">
+    Ücrete esas ağırlık = kg ile desiden büyük olanı. Bant alt sınırı hariç, üst sınırı dahildir (ör. 2,00 kg → 0–2 bandı).
+    Ekspres fiyat, aynı bölge ve bandın standart fiyatından düşük olamaz. Bant ve bölge tanımları bu ekrandan değiştirilmez.
+</p>
+
+@foreach (var group in Model.Prices.GroupBy(p => p.DeliveryType))
+{
+    var bands = group.Select(p => (p.MinWeight, p.MaxWeight)).Distinct().OrderBy(b => b.MinWeight).ToList();
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">@group.Key.GetDisplayName() teslimat</div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ağırlık / desi bandı</th>
+                        @foreach (var zone in zones)
+                        {
+                            <th class="text-end">@zone.GetDisplayName()</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var band in bands)
+                    {
+                        <tr>
+                            <td>@band.MinWeight.ToString("0.##")–@band.MaxWeight.ToString("0.##") kg</td>
+                            @foreach (var zone in zones)
+                            {
+                                var cell = group.FirstOrDefault(p => p.Zone == zone && p.MinWeight == band.MinWeight && p.MaxWeight == band.MaxWeight);
+                                <td class="text-end">
+                                    @if (cell is null)
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="@(cell.IsActive ? "" : "text-muted text-decoration-line-through")">@Money(cell.Price)</span>
+                                        @if (!cell.IsActive)
+                                        {
+                                            <span class="badge text-bg-secondary">Pasif</span>
+                                        }
+                                        <a asp-action="EditPrice" asp-route-id="@cell.Id" class="btn btn-sm btn-outline-primary ms-2">Düzenle</a>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-header fw-semibold">Ek hizmet ücretleri</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Hizmet</th>
+                    <th class="text-end">Ücret</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Fees.Count == 0)
+                {
+                    <tr><td colspan="3" class="text-center text-muted py-4">Kayıt bulunamadı.</td></tr>
+                }
+                @foreach (var f in Model.Fees)
+                {
+                    <tr class="@(f.IsActive ? "" : "text-muted")">
+                        <td>
+                            @f.Service.GetDisplayName()
+                            @if (!f.IsActive)
+                            {
+                                <span class="badge text-bg-secondary">Pasif</span>
+                            }
+                        </td>
+                        <td class="text-end">@Money(f.Fee)</td>
+                        <td class="text-end"><a asp-action="EditFee" asp-route-id="@f.Id" class="btn btn-sm btn-outline-primary">Düzenle</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

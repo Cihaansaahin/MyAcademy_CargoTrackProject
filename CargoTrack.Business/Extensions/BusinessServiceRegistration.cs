@@ -56,6 +56,9 @@ public static class BusinessServiceRegistration
         // Faz 13.3: İşlem Kayıtları OKUMA servisi (yazan IAuditLogService'ten ayrı; sadece Admin)
         services.AddScoped<IAuditLogQueryService, AuditLogQueryService>();
 
+        // Faz 14.5a: Admin fiyat kuralları (tarife + ek hizmet ücretleri; sadece Admin)
+        services.AddScoped<IPriceRuleService, PriceRuleService>();
+
         // Faz 9 — teslim kodu. Hasher burada (açılışta) yaratılır: anahtar bozuksa uygulama hemen patlar,
         // ilk teslimatta değil. Sadece anahtarı tutar, durumsuz → Singleton güvenli.
         services.AddSingleton(new DeliveryCodeHasher(deliveryCodeHmacKey));

@@ -1,0 +1,29 @@
+@model ExtraServiceFeeEditDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Ek Hizmet Ücreti Düzenle";
+}
+
+<h2 class="mb-3">Ek Hizmet Ücreti Düzenle <small class="text-muted">@Model.Service.GetDisplayName()</small></h2>
+
+<div class="alert alert-info small">
+    Değişiklik sadece yeni kabul edilen kargoları etkiler; kabul edilmiş kargoların ücreti kabul anında kaydedilmiştir.
+</div>
+
+<form asp-action="EditFee" asp-route-id="@Model.Id" method="post" class="card card-body" style="max-width: 640px;">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <p class="mb-3">Mevcut ücret: <strong>@Model.CurrentFee.ToString("N2", CultureInfo.GetCultureInfo("tr-TR")) TL</strong></p>
+
+    <div class="mb-3">
+        <label for="Fee" class="form-label">Yeni ücret (TL)</label>
+        <input type="number" step="0.01" min="0.01" id="Fee" name="Fee"
+               value="@Model.Fee.ToString("0.00", CultureInfo.InvariantCulture)" class="form-control" required />
+        @Html.ValidationMessage("Fee", new { @class = "text-danger" })
+    </div>
+
+    <div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </div>
+</form>
