@@ -1,5 +1,6 @@
 using CargoTrack.Business.Services.Abstract;
 using CargoTrack.WebUI.Models;
+using CargoTrack.WebUI.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -10,12 +11,10 @@ namespace CargoTrack.WebUI.Controllers;
 // [AllowAnonymous]: bugün global bir [Authorize] yok ama ileride eklenirse bu sayfa kapanmasın (niyet açık yazılı).
 // [EnableRateLimiting]: aynı IP'den dakikada en fazla 20 istek (Program.cs) → numara tahmin script'ini yavaşlatır.
 [AllowAnonymous]
-[EnableRateLimiting(RateLimitPolicy)]
+[EnableRateLimiting(RateLimitPolicies.PublicTracking)]
 [Route("takip")]
 public class TrackingController : Controller
 {
-    public const string RateLimitPolicy = "public-tracking";
-
     // Rota adları: link/form üretirken "hangi adres" sorusu tek yerde.
     // Neden isim? /takip/MYC-... sayfasındayken asp-action="Index" ile üretilen link, mevcut sayfanın
     // {no} değerini (ambient value) tekrar kullanıp yine AYNI kargoya gidebilirdi.

@@ -1,8 +1,10 @@
-using CargoTrack.Business.Services.Abstract;
+﻿using CargoTrack.Business.Services.Abstract;
 using CargoTrack.DTO.Auth;
 using CargoTrack.Entity.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using CargoTrack.WebUI.Security;
 
 namespace CargoTrack.WebUI.Controllers;
 
@@ -29,6 +31,7 @@ public class AccountController : Controller
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken] // CSRF: form gerçekten bizim sayfamızdan mı geldi?
+    [EnableRateLimiting(RateLimitPolicies.Login)] // Faz 14.2b: IP başına dakikada 10 deneme (password spraying)
     public async Task<IActionResult> Login(LoginDto dto)
     {
         if (!ModelState.IsValid)
